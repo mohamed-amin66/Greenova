@@ -1,10 +1,10 @@
 // Template de Repository - Module 1: Santé et croissance des plantes
 
 import 'package:uuid/uuid.dart';
-import 'base_repository.dart';
-import 'plant_models.dart';
+import '../../../core/repositories/base_repository.dart';
+import '../models/plant_models.dart';
 
-class PlantRepository implements BaseRepository<Plant> {
+class PlantRepository extends BaseRepository<Plant> {
   // TODO: Injector la base de données Drift
   // final AppDatabase _database;
   // PlantRepository(this._database);

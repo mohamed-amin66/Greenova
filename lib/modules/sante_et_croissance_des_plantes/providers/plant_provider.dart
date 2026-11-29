@@ -1,8 +1,8 @@
 // Template de Provider - Module 1: Santé et croissance des plantes
 
 import 'package:flutter/foundation.dart';
-import 'plant_models.dart';
-import 'plant_repository.dart';
+import '../models/plant_models.dart';
+import '../repositories/plant_repository.dart';
 
 class PlantProvider with ChangeNotifier {
   final PlantRepository _repository;

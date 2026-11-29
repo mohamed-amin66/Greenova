@@ -25,7 +25,7 @@ abstract class BaseRepository<T> {
 
 /// Exemple d'implémentation pour un module
 /// Remplacer [T] par votre modèle spécifique
-class TemplateRepository<T> implements BaseRepository<T> {
+class TemplateRepository<T> extends BaseRepository<T> {
   // Injector la base de données (Drift)
   // final AppDatabase _database;
 

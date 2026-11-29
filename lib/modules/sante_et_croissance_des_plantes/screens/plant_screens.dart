@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/plant_provider.dart';
+import '../models/plant_models.dart';
 
 // 1. ÉCRAN LISTE
 class PlantListScreen extends StatefulWidget {
