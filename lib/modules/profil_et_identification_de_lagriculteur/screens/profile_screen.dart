@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/field_art.dart';
 import '../providers/auth_provider.dart';
 import '../providers/farmer_provider.dart';
 import 'edit_profile_screen.dart';
@@ -25,42 +27,57 @@ class ProfileScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Center(
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 44,
-                backgroundColor: const Color(0xFF047857),
-                child: Text(
-                  farmer.initials,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+        FieldBanner(
+          height: 170,
+          borderRadius: leafRadius(32, 10),
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: GreenovaColors.wheat,
+                  ),
+                  child: CircleAvatar(
+                    radius: 32,
+                    backgroundColor: GreenovaColors.forest,
+                    child: Text(
+                      farmer.initials,
+                      style: AppTheme.display(22, color: GreenovaColors.wheatLight),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                farmer.fullName,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-              if (farm != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  farm.name,
-                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        farmer.fullName,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.display(22, color: Colors.white),
+                      ),
+                      if (farm != null)
+                        Text(
+                          farm.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: GreenovaColors.wheatLight,
+                            fontSize: 13,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
-        const _Label('INFORMATIONS PERSONNELLES'),
+        const SectionLabel('INFORMATIONS PERSONNELLES'),
         _Card(
           children: [
             _InfoRow(Icons.person_outline_rounded, 'Nom complet', farmer.fullName),
@@ -69,7 +86,7 @@ class ProfileScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        const _Label('EXPLOITATION'),
+        const SectionLabel('EXPLOITATION'),
         _Card(
           children: [
             _InfoRow(Icons.agriculture_outlined, 'Nom', farm?.name),
@@ -85,12 +102,12 @@ class ProfileScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        const _Label('PARAMÈTRES'),
+        const SectionLabel('PARAMÈTRES'),
         _Card(
           children: [
             ListTile(
               key: const Key('profile_edit'),
-              leading: const Icon(Icons.edit_outlined, color: Color(0xFF64748B)),
+              leading: const Icon(Icons.edit_outlined, color: GreenovaColors.inkMuted),
               title: const Text('Modifier le profil', style: TextStyle(fontSize: 14)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
@@ -100,7 +117,7 @@ class ProfileScreen extends StatelessWidget {
             const Divider(height: 1, indent: 56),
             ListTile(
               key: const Key('profile_security'),
-              leading: const Icon(Icons.shield_outlined, color: Color(0xFF64748B)),
+              leading: const Icon(Icons.shield_outlined, color: GreenovaColors.inkMuted),
               title: const Text('Sécurité et verrouillage', style: TextStyle(fontSize: 14)),
               subtitle: Text(
                 auth.biometricEnabled ? 'Empreinte + code PIN' : 'Code PIN',
@@ -114,10 +131,10 @@ class ProfileScreen extends StatelessWidget {
             const Divider(height: 1, indent: 56),
             ListTile(
               key: const Key('profile_lock_now'),
-              leading: const Icon(Icons.lock_outline_rounded, color: Color(0xFF047857)),
+              leading: const Icon(Icons.lock_outline_rounded, color: GreenovaColors.terracotta),
               title: const Text(
                 'Verrouiller maintenant',
-                style: TextStyle(fontSize: 14, color: Color(0xFF047857)),
+                style: TextStyle(fontSize: 14, color: GreenovaColors.terracotta, fontWeight: FontWeight.w600),
               ),
               onTap: auth.lock,
             ),
@@ -128,26 +145,6 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF64748B),
-            letterSpacing: 1,
-          ),
-        ),
-      );
-}
-
 class _Card extends StatelessWidget {
   const _Card({required this.children});
 
@@ -155,10 +152,10 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: GreenovaColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderRadius: leafRadius(26, 8),
+          side: const BorderSide(color: GreenovaColors.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(children: children),
@@ -175,16 +172,16 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
         dense: true,
-        leading: Icon(icon, color: const Color(0xFF64748B), size: 20),
+        leading: Icon(icon, color: GreenovaColors.leaf, size: 20),
         title: Text(
           label,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 12, color: GreenovaColors.inkMuted),
         ),
         subtitle: Text(
           value ?? 'Non renseigné',
           style: TextStyle(
             fontSize: 14,
-            color: value == null ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+            color: value == null ? GreenovaColors.inkMuted : GreenovaColors.ink,
             fontWeight: FontWeight.w500,
           ),
         ),

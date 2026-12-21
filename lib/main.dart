@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/theme/app_theme.dart';
 import 'modules/profil_et_identification_de_lagriculteur/providers/auth_provider.dart';
 import 'modules/profil_et_identification_de_lagriculteur/providers/farmer_provider.dart';
 import 'modules/profil_et_identification_de_lagriculteur/repositories/farmer_repository.dart';
@@ -11,6 +12,7 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
+import 'shared/widgets/field_art.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,19 +52,9 @@ class GreenovaApp extends StatelessWidget {
       builder: (context, child) => InactivityDetector(
         child: LockOverlay(child: child),
       ),
-      title: 'Greenova - Smart Farm',
+      title: 'Greenova',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF047857),
-          primary: const Color(0xFF047857),
-          secondary: const Color(0xFF10B981),
-          surface: const Color(0xFFF8FAFC),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
-        fontFamily: 'Roboto',
-      ),
+      theme: AppTheme.lightTheme,
       home: const AuthGate(
         splash: SplashScreen(),
         child: MainLayout(),
@@ -72,7 +64,7 @@ class GreenovaApp extends StatelessWidget {
 }
 
 // ---------------------------------------------------------
-// SPLASH SCREEN ULTRA MODERNE
+// SPLASH : paysage de champs au lever du jour
 // (affiché par AuthGate pendant le chargement du profil local)
 // ---------------------------------------------------------
 class SplashScreen extends StatelessWidget {
@@ -81,63 +73,67 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF022C22),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: const Color(0xFF047857),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF10B981).withOpacity(0.3),
-                    blurRadius: 30,
-                    spreadRadius: 5,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const CustomPaint(painter: FieldLandscapePainter()),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 80, 28, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const GreenovaLogo(size: 52, light: true),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Cultivez mieux,\nmême hors ligne.',
+                    style: AppTheme.display(30, color: Colors.white),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Le carnet de bord de votre exploitation.',
+                    style: TextStyle(color: GreenovaColors.wheatLight, fontSize: 14),
+                  ),
+                  const Spacer(),
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(strokeWidth: 3),
                   ),
                 ],
               ),
-              child: const Icon(Icons.eco_rounded, size: 56, color: Colors.white),
             ),
-            const SizedBox(height: 28),
-            const Text(
-              'GREENOVA',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                letterSpacing: 3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Next-Gen Agriculture Management',
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFFA7F3D0),
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 50),
-            const SizedBox(
-              width: 32,
-              height: 32,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
 // ---------------------------------------------------------
-// MAIN LAYOUT (SIDEBAR PREMIUM & NAVIGATION)
+// LES 6 OUTILS (couleurs et icônes communes)
+// ---------------------------------------------------------
+class FarmModule {
+  const FarmModule(this.number, this.title, this.subtitle, this.icon, this.color);
+
+  final int number;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+}
+
+const farmModules = [
+  FarmModule(1, 'Santé des plantes', 'Photos & diagnostic IA', Icons.local_florist_rounded, GreenovaColors.leaf),
+  FarmModule(2, 'Parcelles & terrain', 'GPS, surface et pente', Icons.terrain_rounded, GreenovaColors.soil),
+  FarmModule(3, 'Profil & sécurité', 'Identité et empreinte', Icons.fingerprint_rounded, GreenovaColors.forest),
+  FarmModule(4, 'Récoltes & profits', 'Rendement et ventes', Icons.agriculture_rounded, GreenovaColors.wheat),
+  FarmModule(5, 'Stock agricole', 'Semences, engrais, QR', Icons.inventory_2_rounded, GreenovaColors.terracotta),
+  FarmModule(6, 'Irrigation', 'Planning et rappels', Icons.water_drop_rounded, GreenovaColors.water),
+];
+
+// ---------------------------------------------------------
+// MAIN LAYOUT (menu latéral & navigation)
 // ---------------------------------------------------------
 class MainLayout extends StatefulWidget {
   const MainLayout({Key? key}) : super(key: key);
@@ -155,6 +151,15 @@ class _MainLayoutState extends State<MainLayout> {
     const ProfileScreen(),
   ];
 
+  void _openFromDrawer(BuildContext context, FarmModule module) {
+    Navigator.pop(context);
+    if (module.number == 3) {
+      setState(() => _currentIndex = 2);
+      return;
+    }
+    openModule(context, module);
+  }
+
   @override
   Widget build(BuildContext context) {
     final farmerProvider = context.watch<FarmerProvider>();
@@ -162,27 +167,11 @@ class _MainLayoutState extends State<MainLayout> {
     final farmName = farmerProvider.farm?.name ?? '';
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withOpacity(0.2),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.eco_rounded, color: Color(0xFF047857), size: 22),
-            ),
-            const SizedBox(width: 12),
-            const Text('Greenova', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 20)),
-          ],
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.white,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        titleSpacing: 0,
+        title: const GreenovaLogo(size: 32),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined),
+            icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Aucune nouvelle notification')),
@@ -193,100 +182,72 @@ class _MainLayoutState extends State<MainLayout> {
         ],
       ),
       drawer: Drawer(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            DrawerHeader(
-              decoration: const BoxDecoration(
-                color: Color(0xFF022C22),
-              ),
+            FieldBanner(
+              height: 200,
+              padding: const EdgeInsets.fromLTRB(20, 56, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: Color(0xFF047857),
-                        child: Text(farmer?.initials ?? '?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(farmer?.fullName ?? '', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                            SizedBox(height: 2),
-                            Text(farmName, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                    ],
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: GreenovaColors.wheat,
+                    child: Text(
+                      farmer?.initials ?? '?',
+                      style: const TextStyle(color: GreenovaColors.forestDeep, fontWeight: FontWeight.w800),
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  Text(
+                    farmer?.fullName ?? '',
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.display(18, color: Colors.white),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    farmName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: GreenovaColors.wheatLight, fontSize: 12),
+                  ),
                 ],
               ),
             ),
+            const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.dashboard_rounded, color: Color(0xFF047857)),
-              title: const Text('Tableau de bord', style: TextStyle(fontWeight: FontWeight.w600)),
+              leading: const LeafBadge(icon: Icons.home_rounded, size: 36, color: GreenovaColors.forest),
+              title: const Text('Ma ferme', style: TextStyle(fontWeight: FontWeight.w700)),
               selected: _currentIndex == 0,
-              selectedTileColor: const Color(0xFFF1F5F9),
+              selectedTileColor: GreenovaColors.parchment,
               onTap: () {
                 setState(() => _currentIndex = 0);
                 Navigator.pop(context);
               },
             ),
-            const Divider(height: 24, indent: 16, endIndent: 16),
             const Padding(
-              padding: EdgeInsets.only(left: 16, bottom: 8),
-              child: Text('OUTILS D\'EXPLOITATION', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold, letterSpacing: 1)),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
+              child: SectionLabel("Outils d'exploitation"),
+            ),
+            for (final m in farmModules)
+              ListTile(
+                leading: LeafBadge(icon: m.icon, size: 36, color: m.color),
+                title: Text(m.title),
+                onTap: () => _openFromDrawer(context, m),
+              ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: WheatDivider(),
             ),
             ListTile(
-              leading: const Icon(Icons.spa_outlined, color: Color(0xFF64748B)),
-              title: const Text('1. Santé & Plantes'),
-              onTap: () => _openModule(context, 'Santé des Plantes'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.map_outlined, color: Color(0xFF64748B)),
-              title: const Text('2. Parcelles & Terrain'),
-              onTap: () => _openModule(context, 'Parcelles'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.badge_outlined, color: Color(0xFF64748B)),
-              title: const Text('3. Profil & Biométrie'),
-              onTap: () {
-                setState(() => _currentIndex = 2);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.trending_up_rounded, color: Color(0xFF64748B)),
-              title: const Text('4. Récoltes & Profits'),
-              onTap: () => _openModule(context, 'Récoltes'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.inventory_2_outlined, color: Color(0xFF64748B)),
-              title: const Text('5. Stock Agricole'),
-              onTap: () => _openModule(context, 'Stock Agricole'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.water_drop_outlined, color: Color(0xFF64748B)),
-              title: const Text('6. Irrigation & Planning'),
-              onTap: () => _openModule(context, 'Irrigation'),
-            ),
-            const Divider(height: 24, indent: 16, endIndent: 16),
-            ListTile(
-              leading: const Icon(Icons.lock_outline_rounded, color: Colors.redAccent),
-              title: const Text('Verrouiller', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
+              leading: const LeafBadge(icon: Icons.lock_outline_rounded, size: 36, color: GreenovaColors.terracotta),
+              title: const Text('Verrouiller', style: TextStyle(color: GreenovaColors.terracotta, fontWeight: FontWeight.w700)),
               onTap: () {
                 Navigator.pop(context);
                 context.read<AuthProvider>().lock();
               },
             ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -294,278 +255,313 @@ class _MainLayoutState extends State<MainLayout> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        indicatorColor: const Color(0xFF10B981).withOpacity(0.2),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded, color: Color(0xFF047857)),
-            label: 'Dashboard',
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Ma ferme',
           ),
           NavigationDestination(
             icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded, color: Color(0xFF047857)),
+            selectedIcon: Icon(Icons.grid_view_rounded),
             label: 'Outils',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded, color: Color(0xFF047857)),
+            selectedIcon: Icon(Icons.person_rounded),
             label: 'Profil',
           ),
         ],
       ),
     );
   }
+}
 
-  void _openModule(BuildContext context, String name) {
-    Navigator.pop(context);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Outil : $name'),
-        content: Text('Ouverture de l\'outil $name... Prêt pour les opérations de terrain.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
-        ],
+/// Ouvre un outil (les modules 1, 2, 4, 5 et 6 sont en cours de développement).
+void openModule(BuildContext context, FarmModule module) {
+  if (module.number == 3) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Profil & sécurité')),
+          body: const ProfileScreen(),
+        ),
       ),
     );
+    return;
   }
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: GreenovaColors.card,
+      icon: LeafBadge(icon: module.icon, color: module.color, size: 52),
+      title: Text(module.title, style: AppTheme.display(20)),
+      content: const Text(
+        'Cet outil est en cours de préparation par l\'équipe Greenova.',
+        textAlign: TextAlign.center,
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
+      ],
+    ),
+  );
 }
 
 // ---------------------------------------------------------
-// TAB 1: DASHBOARD (PRO / DESIGN SAAS)
+// ONGLET 1 : MA FERME (tableau de bord)
 // ---------------------------------------------------------
 class DashboardTab extends StatelessWidget {
   const DashboardTab({Key? key}) : super(key: key);
 
+  static const _days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  static const _months = [
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+  ];
+
+  static String frenchDate(DateTime d) => '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Carte Météo / Ferme Status
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: const Color(0xFF022C22),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, 5)),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text('EXPLOITATION EN LIGNE', style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-                        ],
+    final provider = context.watch<FarmerProvider>();
+    final firstName = provider.farmer?.firstName ?? '';
+    final farmName = provider.farm?.name;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        // Bandeau : paysage de l'exploitation
+        FieldBanner(
+          height: 200,
+          borderRadius: leafRadius(32, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      frenchDate(DateTime.now()).toUpperCase(),
+                      style: const TextStyle(
+                        color: GreenovaColors.wheatLight,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.3,
                       ),
-                      const SizedBox(height: 8),
-                      Text('Bonjour, ${context.watch<FarmerProvider>().farmer?.firstName ?? ''} 👋', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      const Text('Toutes vos cultures se portent bien. Prochaine irrigation prévue ce soir à 18h00.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
-                    ],
+                    ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.wb_sunny_rounded, size: 14, color: GreenovaColors.wheat),
+                        SizedBox(width: 6),
+                        Text('26°C', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                      ],
+                    ),
                   ),
-                  child: const Column(
-                    children: [
-                      Icon(Icons.wb_sunny_rounded, color: Colors.amber, size: 28),
-                      SizedBox(height: 4),
-                      Text('26°C', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                    ],
-                  ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text('Bonjour, $firstName', style: AppTheme.display(26, color: Colors.white)),
+              if (farmName != null) ...[
+                const SizedBox(height: 4),
+                Text(farmName, style: const TextStyle(color: GreenovaColors.wheatLight, fontSize: 13)),
               ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // En-tête section KPIs
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('Indicateurs Clés (KPIs)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-              Text('Temps réel', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
             ],
           ),
-          const SizedBox(height: 12),
-
-          // Grille KPIs Moderne
-          GridView.count(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.5,
-            children: const [
-              KpiCard(title: 'Parcelles Actives', value: '12', subtitle: '45 Hectares', icon: Icons.map_rounded, color: Colors.blue),
-              KpiCard(title: 'Santé des Plantes', value: '94%', subtitle: 'Indice optimal', icon: Icons.spa_rounded, color: Color(0xFF10B981)),
-              KpiCard(title: 'Prochaine Tâche', value: 'Irrigation', subtitle: 'Parcelle A3 (Tomates)', icon: Icons.water_drop_rounded, color: Colors.cyan),
-              KpiCard(title: 'Alertes Stock', value: '1 Critique', subtitle: 'Norecrine bas', icon: Icons.warning_amber_rounded, color: Colors.orange),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // Section Graphique / Activité
-          const Text('Consommation d\'eau (7 derniers jours)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.01), blurRadius: 10, offset: const Offset(0, 2))],
-            ),
+        ),
+        const SizedBox(height: 22),
+        const SectionLabel("Aujourd'hui sur la ferme"),
+        GridView.count(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 1.25,
+          children: const [
+            KpiCard(title: 'Parcelles', value: '12', subtitle: '45 hectares', icon: Icons.terrain_rounded, color: GreenovaColors.soil),
+            KpiCard(title: 'Santé', value: '94 %', subtitle: 'Cultures en forme', icon: Icons.local_florist_rounded, color: GreenovaColors.leaf),
+            KpiCard(title: 'Irrigation', value: '18h00', subtitle: 'Parcelle A3 · Tomates', icon: Icons.water_drop_rounded, color: GreenovaColors.water),
+            KpiCard(title: 'Stock', value: '1 alerte', subtitle: 'Engrais NPK bas', icon: Icons.inventory_2_rounded, color: GreenovaColors.terracotta),
+          ],
+        ),
+        const SizedBox(height: 22),
+        const SectionLabel("Eau utilisée · 7 derniers jours"),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Total: 4,320 Litres', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F172A), fontSize: 14)),
+                    Expanded(child: Text('4 320 L', style: AppTheme.display(24))),
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(6),
+                        color: GreenovaColors.sage,
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text('-4% vs hier', style: TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.bold, fontSize: 10)),
+                      child: const Text('−4 % vs hier', style: TextStyle(color: GreenovaColors.forest, fontWeight: FontWeight.w700, fontSize: 11)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 160,
+                const SizedBox(height: 18),
+                const SizedBox(
+                  height: 150,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      BarStat(day: 'Lun', height: 70, color: Color(0xFF94A3B8)),
-                      BarStat(day: 'Mar', height: 100, color: Color(0xFF94A3B8)),
-                      BarStat(day: 'Mer', height: 50, color: Color(0xFF94A3B8)),
-                      BarStat(day: 'Jeu', height: 120, color: Color(0xFF047857)),
-                      BarStat(day: 'Ven', height: 90, color: Color(0xFF94A3B8)),
-                      BarStat(day: 'Sam', height: 130, color: Color(0xFF10B981)),
-                      BarStat(day: 'Dim', height: 65, color: Color(0xFF94A3B8)),
+                      BarStat(day: 'L', value: 0.55),
+                      BarStat(day: 'M', value: 0.75),
+                      BarStat(day: 'M', value: 0.40),
+                      BarStat(day: 'J', value: 0.90),
+                      BarStat(day: 'V', value: 0.68),
+                      BarStat(day: 'S', value: 1.0),
+                      BarStat(day: 'D', value: 0.50, highlighted: true),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 22),
+        // Conseil du jour
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: GreenovaColors.wheatLight,
+            borderRadius: leafRadius(28, 8),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LeafBadge(icon: Icons.tips_and_updates_rounded, color: GreenovaColors.soil, filled: true),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Conseil du jour', style: AppTheme.display(16, color: GreenovaColors.soil)),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Arrosez tôt le matin ou en fin de journée : moins d\'évaporation, plus d\'eau pour les racines.',
+                      style: TextStyle(color: GreenovaColors.ink, fontSize: 13, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
 // ---------------------------------------------------------
-// TAB 2: MODULES (DESIGN MODERNE GRILLE)
+// ONGLET 2 : OUTILS
 // ---------------------------------------------------------
 class ModulesTab extends StatelessWidget {
   const ModulesTab({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final modules = [
-      {'title': 'Santé & Plantes', 'subtitle': 'Diagnostic IA & Caméra', 'icon': Icons.spa_rounded, 'color': const Color(0xFF047857)},
-      {'title': 'Parcelles & GPS', 'subtitle': 'Cartographie du terrain', 'icon': Icons.map_rounded, 'color': Colors.blue},
-      {'title': 'Profil & Biométrie', 'subtitle': 'Sécurité & identité', 'icon': Icons.badge_rounded, 'color': Colors.indigo},
-      {'title': 'Récoltes & Profits', 'subtitle': 'Ventes & rentabilité', 'icon': Icons.trending_up_rounded, 'color': Colors.teal},
-      {'title': 'Stock Agricole', 'subtitle': 'Intrants & QR code', 'icon': Icons.inventory_2_rounded, 'color': Colors.orange},
-      {'title': 'Irrigation & Plan', 'subtitle': 'Planning & rappels', 'icon': Icons.water_drop_rounded, 'color': Colors.cyan},
-    ];
-
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 14,
-        mainAxisSpacing: 14,
-        childAspectRatio: 1.15,
-      ),
-      itemCount: modules.length,
-      itemBuilder: (context, index) {
-        final mod = modules[index];
-        return InkWell(
-          onTap: () {
-            if (index == 2) {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => Scaffold(
-                    appBar: AppBar(title: const Text('Profil & Biométrie')),
-                    body: const ProfileScreen(),
-                  ),
-                ),
-              );
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Module ${mod['title']} sélectionné')),
-            );
-          },
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.01), blurRadius: 10, offset: const Offset(0, 3))],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: (mod['color'] as Color).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(mod['icon'] as IconData, color: mod['color'] as Color, size: 24),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  mod['title'] as String,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  mod['subtitle'] as String,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                ),
-              ],
-            ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Text('Vos outils', style: AppTheme.display(26)),
+        const SizedBox(height: 4),
+        const Text(
+          'Six carnets pour suivre toute l\'exploitation.',
+          style: TextStyle(color: GreenovaColors.inkMuted),
+        ),
+        const SizedBox(height: 18),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.95,
           ),
-        );
-      },
+          itemCount: farmModules.length,
+          itemBuilder: (context, index) => ModuleCard(module: farmModules[index]),
+        ),
+      ],
+    );
+  }
+}
+
+class ModuleCard extends StatelessWidget {
+  const ModuleCard({super.key, required this.module});
+
+  final FarmModule module;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = leafRadius(28, 8);
+    return Material(
+      color: GreenovaColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: shape,
+        side: const BorderSide(color: GreenovaColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openModule(context, module),
+        child: Stack(
+          children: [
+            // Numéro du carnet en filigrane
+            Positioned(
+              right: 12,
+              top: 4,
+              child: Text(
+                module.number.toString().padLeft(2, '0'),
+                style: AppTheme.display(40, color: module.color.withValues(alpha: 0.16)),
+              ),
+            ),
+            // Bande de couleur en bas, comme un rang de culture
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(height: 5, color: module.color.withValues(alpha: 0.7)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LeafBadge(icon: module.icon, color: module.color, size: 46),
+                  const Spacer(),
+                  Text(module.title, style: AppTheme.display(16)),
+                  const SizedBox(height: 4),
+                  Text(
+                    module.subtitle,
+                    style: const TextStyle(fontSize: 12, color: GreenovaColors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 // ---------------------------------------------------------
-// WIDGETS PRO (KPI & BAR)
+// WIDGETS DU TABLEAU DE BORD
 // ---------------------------------------------------------
 class KpiCard extends StatelessWidget {
   final String title;
@@ -581,56 +577,79 @@ class KpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.01), blurRadius: 10, offset: const Offset(0, 3))],
+        color: GreenovaColors.card,
+        borderRadius: leafRadius(24, 8),
+        border: Border.all(color: GreenovaColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                child: Icon(icon, color: color, size: 16),
+              LeafBadge(icon: icon, color: color, size: 34),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: GreenovaColors.inkMuted, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-          Text(subtitle, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: AppTheme.display(22)),
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: GreenovaColors.inkMuted)),
         ],
       ),
     );
   }
 }
 
+/// Barre du graphique d'eau ([value] entre 0 et 1).
 class BarStat extends StatelessWidget {
   final String day;
-  final double height;
-  final Color color;
+  final double value;
+  final bool highlighted;
 
-  const BarStat({required this.day, required this.height, required this.color});
+  const BarStat({required this.day, required this.value, this.highlighted = false});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Container(
-          width: 22,
-          height: height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(6),
+        Expanded(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              heightFactor: value,
+              child: Container(
+                width: 20,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: highlighted
+                        ? const [GreenovaColors.wheat, GreenovaColors.terracotta]
+                        : [GreenovaColors.water, GreenovaColors.water.withValues(alpha: 0.45)],
+                  ),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(10), bottom: Radius.circular(4)),
+                ),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),
-        Text(day, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+        Text(
+          day,
+          style: TextStyle(
+            fontSize: 12,
+            color: highlighted ? GreenovaColors.terracotta : GreenovaColors.inkMuted,
+            fontWeight: highlighted ? FontWeight.w800 : FontWeight.w500,
+          ),
+        ),
       ],
     );
   }

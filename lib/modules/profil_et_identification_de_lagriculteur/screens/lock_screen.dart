@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/field_art.dart';
 import '../providers/auth_provider.dart';
 import '../providers/farmer_provider.dart';
 import '../widgets/pin_pad.dart';
@@ -73,77 +75,90 @@ class _LockScreenState extends State<LockScreen> {
         : 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF022C22),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 36,
-                  backgroundColor: const Color(0xFF047857),
-                  child: Text(
-                    farmer?.initials ?? '?',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  farmer == null ? 'Greenova' : 'Bonjour, ${farmer.firstName}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Row(
+      backgroundColor: GreenovaColors.forestDeep,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Champs à la tombée de la nuit, en haut de l'écran
+          const Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              height: 240,
+              width: double.infinity,
+              child: CustomPaint(painter: FieldLandscapePainter(night: true)),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.lock_rounded, size: 14, color: Color(0xFFA7F3D0)),
-                    SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: GreenovaColors.wheat,
+                      ),
+                      child: CircleAvatar(
+                        radius: 36,
+                        backgroundColor: GreenovaColors.forest,
+                        child: Text(
+                          farmer?.initials ?? '?',
+                          style: AppTheme.display(24, color: GreenovaColors.wheatLight),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
-                      'Application verrouillée',
-                      style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 13),
+                      farmer == null ? 'Greenova' : 'Bonjour, ${farmer.firstName}',
+                      style: AppTheme.display(26, color: Colors.white),
+                    ),
+                    const SizedBox(height: 6),
+                    const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.lock_rounded, size: 14, color: GreenovaColors.wheat),
+                        SizedBox(width: 6),
+                        Text(
+                          'Application verrouillée',
+                          style: TextStyle(color: GreenovaColors.wheatLight, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+                    Text(
+                      lockedOut
+                          ? 'Trop de tentatives. Réessayez dans $secondsLeft s.'
+                          : 'Saisissez votre code PIN',
+                      style: const TextStyle(color: GreenovaColors.sage, fontSize: 14),
+                    ),
+                    const SizedBox(height: 16),
+                    PinPad(
+                      dark: true,
+                      enabled: !lockedOut,
+                      errorText: lockedOut ? null : _error,
+                      onCompleted: _onPin,
+                      extraAction: auth.biometricEnabled
+                          ? IconButton(
+                              key: const Key('lock_biometric'),
+                              tooltip: 'Empreinte digitale',
+                              iconSize: 34,
+                              onPressed: lockedOut ? null : _tryBiometric,
+                              icon: const Icon(
+                                Icons.fingerprint_rounded,
+                                color: GreenovaColors.wheat,
+                              ),
+                            )
+                          : null,
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
-                Text(
-                  lockedOut
-                      ? 'Trop de tentatives. Réessayez dans $secondsLeft s.'
-                      : 'Saisissez votre code PIN',
-                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                PinPad(
-                  dark: true,
-                  enabled: !lockedOut,
-                  errorText: lockedOut ? null : _error,
-                  onCompleted: _onPin,
-                  extraAction: auth.biometricEnabled
-                      ? IconButton(
-                          key: const Key('lock_biometric'),
-                          tooltip: 'Empreinte digitale',
-                          iconSize: 34,
-                          onPressed: lockedOut ? null : _tryBiometric,
-                          icon: const Icon(
-                            Icons.fingerprint_rounded,
-                            color: Color(0xFF10B981),
-                          ),
-                        )
-                      : null,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

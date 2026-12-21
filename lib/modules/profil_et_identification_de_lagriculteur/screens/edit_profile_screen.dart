@@ -54,11 +54,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text('Modifier le profil'),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -70,10 +67,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.save_outlined),
             label: const Text('Enregistrer'),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              backgroundColor: const Color(0xFF047857),
-            ),
           ),
         ],
       ),

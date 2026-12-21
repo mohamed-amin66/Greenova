@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../services/pin_service.dart';
 
 class PinPad extends StatefulWidget {
@@ -33,9 +34,9 @@ class _PinPadState extends State<PinPad> {
   String _value = '';
   bool _busy = false;
 
-  Color get _fg => widget.dark ? Colors.white : const Color(0xFF0F172A);
+  Color get _fg => widget.dark ? Colors.white : GreenovaColors.ink;
   Color get _muted =>
-      widget.dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+      widget.dark ? GreenovaColors.inkMuted : GreenovaColors.inkMuted;
 
   Future<void> _press(String digit) async {
     if (!widget.enabled || _busy || _value.length >= PinService.pinLength) {
@@ -66,7 +67,7 @@ class _PinPadState extends State<PinPad> {
   @override
   Widget build(BuildContext context) {
     final accent =
-        widget.dark ? const Color(0xFF10B981) : const Color(0xFF047857);
+        widget.dark ? GreenovaColors.wheat : GreenovaColors.forest;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -97,7 +98,7 @@ class _PinPadState extends State<PinPad> {
                     widget.errorText!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFFEF4444),
+                      color: GreenovaColors.danger,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -147,7 +148,7 @@ class _PinPadState extends State<PinPad> {
         child: Material(
           color: widget.dark
               ? Colors.white.withValues(alpha: 0.08)
-              : const Color(0xFFF1F5F9),
+              : GreenovaColors.parchment,
           shape: const CircleBorder(),
           child: InkWell(
             key: Key('pin_key_$digit'),

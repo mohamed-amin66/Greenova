@@ -6,6 +6,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/field_art.dart';
 import '../providers/auth_provider.dart';
 import '../providers/farmer_provider.dart';
 import '../widgets/pin_pad.dart';
@@ -118,7 +120,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -130,7 +131,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ),
           title: Text(
             'Étape ${_step.index + 1} sur ${_totalSteps(context)}',
-            style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 14, color: GreenovaColors.inkMuted),
           ),
         ),
         body: SafeArea(
@@ -152,12 +153,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            const _Header(
-              icon: Icons.eco_rounded,
-              title: 'Bienvenue sur Greenova',
-              subtitle:
-                  'Créez votre profil. Vos informations restent sur ce téléphone, '
-                  'sans compte en ligne.',
+            FieldBanner(
+              height: 190,
+              borderRadius: leafRadius(32, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const GreenovaLogo(size: 34, light: true),
+                  const Spacer(),
+                  Text(
+                    'Bienvenue sur Greenova',
+                    style: AppTheme.display(24, color: Colors.white),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Créez votre profil. Vos informations restent sur ce '
+                    'téléphone, sans compte en ligne.',
+                    style: TextStyle(color: GreenovaColors.wheatLight, fontSize: 13),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
             ProfileForm(controller: _form),
@@ -167,10 +182,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               onPressed: _saving ? null : _submitProfile,
               icon: const Icon(Icons.arrow_forward_rounded),
               label: const Text('Continuer'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: const Color(0xFF047857),
-              ),
             ),
           ],
         );
@@ -216,10 +227,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 onPressed: _enableBiometric,
                 icon: const Icon(Icons.fingerprint_rounded),
                 label: const Text("Activer l'empreinte"),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  backgroundColor: const Color(0xFF047857),
-                ),
               ),
               const SizedBox(height: 12),
               TextButton(
@@ -249,29 +256,14 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: const Color(0xFF047857).withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 40, color: const Color(0xFF047857)),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
-          ),
-        ),
+        LeafBadge(icon: icon, size: 76, filled: true, color: GreenovaColors.forest),
+        const SizedBox(height: 18),
+        Text(title, textAlign: TextAlign.center, style: AppTheme.display(24)),
         const SizedBox(height: 8),
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 14, color: GreenovaColors.inkMuted, height: 1.4),
         ),
       ],
     );

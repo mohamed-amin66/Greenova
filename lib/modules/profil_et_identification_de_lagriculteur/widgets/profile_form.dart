@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/field_art.dart';
 import '../models/farmer_models.dart';
 import '../providers/farmer_provider.dart';
 
@@ -90,7 +91,7 @@ class ProfileForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _SectionTitle('AGRICULTEUR'),
+          const SectionLabel('Agriculteur'),
           _field(
             key: 'field_first_name',
             controller: c.firstName,
@@ -134,7 +135,7 @@ class ProfileForm extends StatelessWidget {
             },
           ),
           const SizedBox(height: 8),
-          const _SectionTitle('EXPLOITATION'),
+          const SectionLabel('Exploitation'),
           _field(
             key: 'field_farm_name',
             controller: c.farmName,
@@ -224,40 +225,5 @@ class ProfileForm extends StatelessWidget {
   }
 
   static InputDecoration _decoration(String label, IconData icon) =>
-      InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, size: 20),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-        ),
-      );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10, top: 4),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: Color(0xFF64748B),
-          letterSpacing: 1,
-        ),
-      ),
-    );
-  }
+      InputDecoration(labelText: label, prefixIcon: Icon(icon, size: 20));
 }

@@ -65,7 +65,7 @@ void main() {
       await enterPin(tester, '1234');
 
       // 3. Tableau de bord avec le nom du profil
-      expect(find.text('Bonjour, Salma 👋'), findsOneWidget);
+      expect(find.text('Bonjour, Salma'), findsOneWidget);
       expect(env.farmer.farm!.totalArea, 12.5);
 
       // 4. Verrouillage manuel, mauvais puis bon PIN
