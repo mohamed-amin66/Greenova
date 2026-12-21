@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Fichiers locaux à ne pas versionner
+HOME/
+*.hprof
+android/hs_err_pid*
+android/replay_pid*

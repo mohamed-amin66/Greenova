@@ -1,5 +1,6 @@
 package com.example.greenova
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity est requis par local_auth (empreinte digitale).
+class MainActivity : FlutterFragmentActivity()

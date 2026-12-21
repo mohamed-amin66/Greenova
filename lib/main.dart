@@ -1,10 +1,44 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'modules/profil_et_identification_de_lagriculteur/providers/auth_provider.dart';
+import 'modules/profil_et_identification_de_lagriculteur/providers/farmer_provider.dart';
+import 'modules/profil_et_identification_de_lagriculteur/repositories/farmer_repository.dart';
+import 'modules/profil_et_identification_de_lagriculteur/screens/profile_screen.dart';
+import 'modules/profil_et_identification_de_lagriculteur/services/biometric_service.dart';
+import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
+import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
+import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const GreenovaApp());
+
+  // Module 3 : profil local + sécurité (empreinte / PIN)
+  final farmerRepository = FarmerRepository(SecureStorageService());
+  final farmerProvider = FarmerProvider(farmerRepository);
+  final authProvider = AuthProvider(
+    repository: farmerRepository,
+    biometric: BiometricService(),
+  );
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: farmerProvider),
+        ChangeNotifierProvider.value(value: authProvider),
+      ],
+      child: const GreenovaApp(),
+    ),
+  );
+
+  // Chargement des données locales (le splash reste affiché pendant ce temps).
+  await Future.wait([
+    farmerProvider.load(),
+    authProvider.load(),
+    Future<void>.delayed(const Duration(milliseconds: 1200)),
+  ]);
 }
 
 class GreenovaApp extends StatelessWidget {
@@ -13,6 +47,9 @@ class GreenovaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      builder: (context, child) => InactivityDetector(
+        child: LockOverlay(child: child),
+      ),
       title: 'Greenova - Smart Farm',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -26,33 +63,20 @@ class GreenovaApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF1F5F9),
         fontFamily: 'Roboto',
       ),
-      home: const SplashScreen(),
+      home: const AuthGate(
+        splash: SplashScreen(),
+        child: MainLayout(),
+      ),
     );
   }
 }
 
 // ---------------------------------------------------------
 // SPLASH SCREEN ULTRA MODERNE
+// (affiché par AuthGate pendant le chargement du profil local)
 // ---------------------------------------------------------
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends StatelessWidget {
   const SplashScreen({Key? key}) : super(key: key);
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainLayout()),
-        );
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -128,11 +152,14 @@ class _MainLayoutState extends State<MainLayout> {
   final List<Widget> _pages = [
     const DashboardTab(),
     const ModulesTab(),
-    const ProfileTab(),
+    const ProfileScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final farmerProvider = context.watch<FarmerProvider>();
+    final farmer = farmerProvider.farmer;
+    final farmName = farmerProvider.farm?.name ?? '';
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -181,19 +208,21 @@ class _MainLayoutState extends State<MainLayout> {
                 children: [
                   Row(
                     children: [
-                      const CircleAvatar(
+                      CircleAvatar(
                         radius: 24,
                         backgroundColor: Color(0xFF047857),
-                        child: Text('MA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        child: Text(farmer?.initials ?? '?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text('Mohammed A.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                          SizedBox(height: 2),
-                          Text('Ferme Principale', style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 12)),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(farmer?.fullName ?? '', overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                            SizedBox(height: 2),
+                            Text(farmName, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 12)),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -229,7 +258,10 @@ class _MainLayoutState extends State<MainLayout> {
             ListTile(
               leading: const Icon(Icons.badge_outlined, color: Color(0xFF64748B)),
               title: const Text('3. Profil & Biométrie'),
-              onTap: () => _openModule(context, 'Profil Agriculteur'),
+              onTap: () {
+                setState(() => _currentIndex = 2);
+                Navigator.pop(context);
+              },
             ),
             ListTile(
               leading: const Icon(Icons.trending_up_rounded, color: Color(0xFF64748B)),
@@ -248,9 +280,12 @@ class _MainLayoutState extends State<MainLayout> {
             ),
             const Divider(height: 24, indent: 16, endIndent: 16),
             ListTile(
-              leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-              title: const Text('Déconnexion', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
-              onTap: () {},
+              leading: const Icon(Icons.lock_outline_rounded, color: Colors.redAccent),
+              title: const Text('Verrouiller', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
+              onTap: () {
+                Navigator.pop(context);
+                context.read<AuthProvider>().lock();
+              },
             ),
           ],
         ),
@@ -339,7 +374,7 @@ class DashboardTab extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text('Bonjour, Mohammed 👋', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                      Text('Bonjour, ${context.watch<FarmerProvider>().farmer?.firstName ?? ''} 👋', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
                       const Text('Toutes vos cultures se portent bien. Prochaine irrigation prévue ce soir à 18h00.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
                     ],
@@ -420,7 +455,7 @@ class DashboardTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
-                  height: 140,
+                  height: 160,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -474,6 +509,17 @@ class ModulesTab extends StatelessWidget {
         final mod = modules[index];
         return InkWell(
           onTap: () {
+            if (index == 2) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Profil & Biométrie')),
+                    body: const ProfileScreen(),
+                  ),
+                ),
+              );
+              return;
+            }
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Module ${mod['title']} sélectionné')),
             );
@@ -514,56 +560,6 @@ class ModulesTab extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-// ---------------------------------------------------------
-// TAB 3: PROFIL
-// ---------------------------------------------------------
-class ProfileTab extends StatelessWidget {
-  const ProfileTab({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Center(
-          child: Column(
-            children: [
-              const CircleAvatar(
-                radius: 44,
-                backgroundColor: Color(0xFF047857),
-                child: Text('MA', style: TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 12),
-              const Text('Mohammed Agriculteur', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-              const SizedBox(height: 2),
-              const Text('mohammed.farm@greenova.com', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 28),
-        const Text('CONFIGURATION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 1)),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            children: const [
-              ListTile(leading: Icon(Icons.person_outline_rounded, color: Color(0xFF64748B)), title: Text('Informations personnelles', style: TextStyle(fontSize: 14)), trailing: Icon(Icons.chevron_right_rounded, color: Color(0xFF64748B))),
-              Divider(height: 1, indent: 50),
-              ListTile(leading: Icon(Icons.fingerprint_rounded, color: Color(0xFF64748B)), title: Text('Authentification biométrique', style: TextStyle(fontSize: 14)), trailing: Switch(value: true, onChanged: null)),
-              Divider(height: 1, indent: 50),
-              ListTile(leading: Icon(Icons.notifications_outlined, color: Color(0xFF64748B)), title: Text('Notifications Push', style: TextStyle(fontSize: 14)), trailing: Switch(value: true, onChanged: null)),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
