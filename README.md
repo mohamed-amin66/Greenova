@@ -1,122 +1,159 @@
 # 🌱 Greenova
 
-**An Offline-First Agricultural Management Application**
+**Application mobile de gestion agricole, conçue pour fonctionner sans connexion Internet.**
 
-Greenova is a mobile application designed to help farmers manage their agricultural activities efficiently. Built with Flutter and Dart, it works offline using a local SQLite database, allowing users to access their farm data without an internet connection.
+Greenova permet à un agriculteur de centraliser les activités de son exploitation
+(cultures, parcelles, récoltes, stock, irrigation) depuis son smartphone, en
+exploitant le matériel du téléphone : caméra, GPS, capteurs de mouvement,
+empreinte digitale et notifications.
 
-## 🎯 Project Objectives
-
-* Simplify agricultural management through a single mobile application.
-* Monitor plant health and keep track of crop development.
-* Manage agricultural plots and their geographical information.
-* Track harvests, expenses, sales, and profitability.
-* Organize agricultural inventory and stock movements.
-* Plan irrigation activities and receive local reminders.
-* Protect user data through local authentication.
-
-## ✨ Main Features
-
-### 🌿 Plant Health & Growth
-
-* Register and manage plants and crops.
-* Capture plant photos using the device camera.
-* Record symptoms, treatments, and health history.
-* Explore local AI-based disease recognition.
-
-### 🗺️ Agricultural Plots
-
-* Create, update, and delete agricultural plots.
-* Record GPS coordinates and estimate plot areas.
-* Use smartphone motion sensors for basic terrain information.
-
-### 👨‍🌾 Farmer Profile & Security
-
-* Manage the farmer's local profile.
-* Support biometric authentication when available.
-* Provide PIN authentication as a fallback.
-* Automatically lock the application when appropriate.
-
-### 🌾 Harvests & Profitability
-
-* Record harvest quantities and sales.
-* Track agricultural expenses.
-* Estimate yields and profits.
-* Compare results across seasons.
-
-### 📦 Inventory Management
-
-* Manage seeds, fertilizers, and agricultural treatments.
-* Track stock movements and expiration dates.
-* Receive low-stock and expiration alerts.
-
-### 💧 Irrigation & Planning
-
-* Schedule irrigation activities.
-* Receive local notifications and reminders.
-* Record irrigation duration and estimated water usage.
-
-## 🛠️ Technologies
-
-* **Flutter** — Cross-platform mobile development
-* **Dart** — Application programming language
-* **SQLite** — Offline local database
-* **Drift** — Type-safe database management
-* **GPS / Geolocation** — Plot location information
-* **Camera** — Plant photos and optional receipt capture
-* **Sensors Plus** — Smartphone motion sensors
-* **Local Authentication** — Biometrics and device authentication
-* **Flutter Local Notifications** — Reminders
-* **TensorFlow Lite** — Potential on-device AI integration
-
-## 📴 Offline-First Design
-
-Greenova stores its data locally, allowing its core features to work without an internet connection. Internet access is not required for normal farm management operations.
-
-## 👥 Team
-
-Greenova is developed collaboratively by a team of six members. Each member is responsible for a project module and contributes to implementation, testing, and documentation.
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-* Flutter SDK
-* Dart SDK
-* Android Studio or Visual Studio Code
-* Android emulator or a compatible Android device
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone <YOUR_REPOSITORY_URL>
-   ```
-
-2. Open the project directory:
-
-   ```bash
-   cd Greenova
-   ```
-
-3. Install dependencies:
-
-   ```bash
-   flutter pub get
-   ```
-
-4. Run the application:
-
-   ```bash
-   flutter run
-   ```
-
-> **Note:** Some features, including AI-based recognition and biometric authentication, may require additional configuration and implementation.
-
-## 📌 Project Status
-
-🚧 Under development.
+> Projet éducatif — équipe de 6 membres · Flutter / Dart · Android
 
 ---
 
-*Greenova — Smarter tools for more organized farming.*
+## 📋 Les six gestions
+
+| # | Module | Matériel | Dossier | État |
+|---|--------|----------|---------|------|
+| 1 | Santé et croissance des plantes | Caméra + IA locale | `lib/modules/sante_et_croissance_des_plantes/` | 🚧 En cours |
+| 2 | Parcelles et caractéristiques du terrain | GPS + accéléromètre / gyroscope | `lib/modules/parcelles_et_caracteristiques_du_terrain/` | 🚧 En cours |
+| 3 | Profil et identification de l'agriculteur | Capteur d'empreintes | `lib/modules/profil_et_identification_de_lagriculteur/` | ✅ Terminé |
+| 4 | Récoltes et rentabilité | Caméra | `lib/modules/recoltes_et_rentabilite/` | 🚧 En cours |
+| 5 | Stock agricole | Caméra + scanner QR / code-barres | `lib/modules/stock_agricole/` | 🚧 En cours |
+| 6 | Irrigation et planning agricole | GPS + notifications locales | `lib/modules/irrigation_et_planning_agricole/` | 🚧 En cours |
+
+Chaque module a (ou aura) son propre `README.md` dans son dossier.
+
+### ✅ Module 3 — Profil et identification (terminé)
+
+- Création d'un profil local au premier lancement (agriculteur + exploitation)
+- Déverrouillage par **empreinte digitale** (si le téléphone est compatible)
+- **Code PIN de secours** à 4 chiffres, jamais stocké en clair (PBKDF2-HMAC-SHA256)
+- Blocage de 30 s après 5 codes erronés
+- **Verrouillage automatique** après inactivité (1 à 15 min) et au retour d'arrière-plan
+- Modification du profil, changement du PIN, réinitialisation
+- Données conservées dans le stockage chiffré du téléphone
+
+Détails : [`lib/modules/profil_et_identification_de_lagriculteur/README.md`](lib/modules/profil_et_identification_de_lagriculteur/README.md)
+
+---
+
+## 🎨 Design « Terre & Récolte »
+
+L'identité visuelle s'inspire des champs : vert des haies, or du blé, terre cuite
+des sillons, fond crème façon papier kraft.
+
+| Couleur | Code | Rôle |
+|---|---|---|
+| Vert forêt | `#1F3D2B` | Couleur principale, boutons |
+| Vert feuille | `#4F7B32` | Icônes, module Santé |
+| Or du blé | `#DDA23A` | Accent, élément sélectionné |
+| Terre cuite | `#B85A2B` | Titres de section, module Stock |
+| Brun terre | `#6A4A2F` | Module Parcelles |
+| Bleu eau | `#3C8DA6` | Module Irrigation |
+| Crème | `#F6F0E3` | Fond de l'application |
+
+- **Titres** : police *DM Serif Display* embarquée (`assets/fonts/`, licence OFL)
+- **Motifs** : paysage de champs dessiné en code, coins en forme de feuille
+
+**Pour les modules**, utilisez les éléments communs plutôt que des couleurs en dur :
+
+```dart
+import 'package:greenova/core/theme/app_theme.dart';      // GreenovaColors, AppTheme
+import 'package:greenova/shared/widgets/field_art.dart';  // FieldBanner, LeafBadge, SectionLabel
+
+Text('Mes parcelles', style: AppTheme.display(24));
+LeafBadge(icon: Icons.terrain_rounded, color: GreenovaColors.soil);
+const SectionLabel('Historique');
+FieldBanner(height: 160, child: ...);   // bandeau paysage
+```
+
+---
+
+## 🛠️ Technologies
+
+| Technologie | Rôle |
+|---|---|
+| Flutter / Dart | Application mobile |
+| provider | Gestion d'état |
+| flutter_secure_storage | Stockage local chiffré (profil, sécurité) |
+| local_auth | Empreinte digitale |
+| crypto | Hachage du code PIN |
+| SQLite + Drift | Base de données locale (prévue pour les modules) |
+| camera / image_picker | Photos des plantes et des factures |
+| geolocator | Localisation GPS |
+| flutter_local_notifications | Rappels d'irrigation et alertes de stock |
+| TensorFlow Lite | Reconnaissance locale des maladies (prévue) |
+
+---
+
+## 🗂️ Structure
+
+```
+lib/
+├── main.dart                 # Point d'entrée, navigation, tableau de bord
+├── core/
+│   └── theme/app_theme.dart  # Palette GreenovaColors + thème
+├── shared/
+│   ├── models/               # Modèles partagés (Crop, PlotReference, FarmerReference)
+│   └── widgets/field_art.dart# Paysage, badges feuille, titres de section
+└── modules/                  # Les 6 gestions (models, services, repositories,
+                              #   providers, screens, widgets)
+assets/fonts/                 # Police des titres
+test/                         # Tests unitaires et de widgets
+```
+
+Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour l'architecture en couches.
+
+---
+
+## 🚀 Démarrage
+
+**Prérequis :** Flutter SDK (Dart 3), Android Studio ou VS Code, un téléphone Android
+ou un émulateur.
+
+```bash
+git clone https://github.com/mohamed-amin66/Greenova.git
+cd Greenova
+flutter pub get
+flutter run
+```
+
+Au premier lancement, l'application demande de créer le profil puis un code PIN.
+
+> **Empreinte digitale :** à tester sur un vrai téléphone avec une empreinte
+> enregistrée dans les paramètres Android. Sans empreinte, le code PIN suffit.
+
+### Tests
+
+```bash
+flutter test
+```
+
+---
+
+## 🤝 Travailler en équipe
+
+1. Partir de `main` à jour : `git checkout main && git pull`
+2. Créer une branche pour son module : `git checkout -b module-<nom>`
+3. Ne modifier que son dossier de module ; coordonner les changements dans
+   `lib/core/`, `lib/shared/` et `main.dart`
+4. Lancer `flutter test` avant chaque commit
+5. Pousser la branche et ouvrir une Pull Request vers `main`
+
+Après chaque `git pull`, lancer `flutter pub get`.
+
+Guide complet : [`CONTRIBUTING.md`](CONTRIBUTING.md) · Démarrage rapide : [`QUICKSTART.md`](QUICKSTART.md)
+
+---
+
+## 📌 Limites
+
+- Les mesures GPS et de pente sont indicatives.
+- La reconnaissance des maladies dépend du modèle d'IA et de la qualité des photos.
+- Le téléphone seul ne mesure ni l'humidité du sol ni l'eau réellement distribuée.
+- Les notifications dépendent des autorisations du système.
+
+---
+
+*Greenova — Cultivez mieux, même hors ligne.* 🌾
