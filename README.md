@@ -20,7 +20,7 @@ empreinte digitale et notifications.
 | 3 | Profil et identification de l'agriculteur | Capteur d'empreintes | `lib/modules/profil_et_identification_de_lagriculteur/` | ✅ Terminé |
 | 4 | Récoltes et rentabilité | Caméra | `lib/modules/recoltes_et_rentabilite/` | 🚧 En cours |
 | 5 | Stock agricole | Caméra + scanner QR / code-barres | `lib/modules/stock_agricole/` | 🚧 En cours |
-| 6 | Irrigation et planning agricole | GPS + notifications locales | `lib/modules/irrigation_et_planning_agricole/` | 🚧 En cours |
+| 6 | Irrigation et planning agricole | GPS + notifications locales | `lib/modules/irrigation_et_planning_agricole/` | ✅ Terminé |
 
 Chaque module a (ou aura) son propre `README.md` dans son dossier.
 
@@ -35,6 +35,18 @@ Chaque module a (ou aura) son propre `README.md` dans son dossier.
 - Données conservées dans le stockage chiffré du téléphone
 
 Détails : [`lib/modules/profil_et_identification_de_lagriculteur/README.md`](lib/modules/profil_et_identification_de_lagriculteur/README.md)
+
+### ✅ Module 6 — Irrigation et planning agricole (terminé)
+
+- **Programmes récurrents** par parcelle : chaque jour, tous les N jours ou jours fixes, avec heure, date de début et de fin
+- **Rappels locaux** sur le téléphone, sans Internet, même app fermée, reprogrammés après redémarrage
+- **Agenda** sur 7 jours : arrosages prévus, faits, à faire maintenant ou oubliés
+- **Saisie des arrosages réels** : durée, eau estimée (calculée d'après le débit du programme), état du sol, météo, observations
+- **GPS** : position de la parcelle et position de la saisie (« saisi à 12 m de la parcelle »)
+- **Historique** filtré par parcelle et par culture, total d'eau, eau par parcelle
+- Tableau de bord « Ma ferme » branché sur les vraies données (prochain arrosage, eau des 7 derniers jours)
+
+Détails : [`lib/modules/irrigation_et_planning_agricole/README.md`](lib/modules/irrigation_et_planning_agricole/README.md)
 
 ---
 

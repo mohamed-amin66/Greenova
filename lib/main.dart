@@ -3,7 +3,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/storage/local_json_store.dart';
 import 'core/theme/app_theme.dart';
+import 'modules/irrigation_et_planning_agricole/providers/irrigation_provider.dart';
+import 'modules/irrigation_et_planning_agricole/repositories/irrigation_repository.dart';
+import 'modules/irrigation_et_planning_agricole/screens/irrigation_home_screen.dart';
+import 'modules/irrigation_et_planning_agricole/services/location_service.dart';
+import 'modules/irrigation_et_planning_agricole/services/reminder_service.dart';
+import 'modules/irrigation_et_planning_agricole/widgets/irrigation_widgets.dart';
 import 'modules/profil_et_identification_de_lagriculteur/providers/auth_provider.dart';
 import 'modules/profil_et_identification_de_lagriculteur/providers/farmer_provider.dart';
 import 'modules/profil_et_identification_de_lagriculteur/repositories/farmer_repository.dart';
@@ -25,11 +32,19 @@ void main() async {
     biometric: BiometricService(),
   );
 
+  // Module 6 : planning d'irrigation, rappels locaux et GPS
+  final irrigationProvider = IrrigationProvider(
+    repository: IrrigationRepository(LocalJsonStore.platform()),
+    reminders: LocalNotificationReminders(),
+  );
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: farmerProvider),
         ChangeNotifierProvider.value(value: authProvider),
+        ChangeNotifierProvider.value(value: irrigationProvider),
+        Provider<LocationService>.value(value: GeolocatorLocationService()),
       ],
       child: const GreenovaApp(),
     ),
@@ -39,6 +54,7 @@ void main() async {
   await Future.wait([
     farmerProvider.load(),
     authProvider.load(),
+    irrigationProvider.load(),
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
 }
@@ -144,6 +160,23 @@ class MainLayout extends StatefulWidget {
 
 class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
+
+  // Au retour dans l'app, la fenêtre des rappels d'irrigation avance.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => context.read<IrrigationProvider>().refreshReminders(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   final List<Widget> _pages = [
     const DashboardTab(),
@@ -277,8 +310,12 @@ class _MainLayoutState extends State<MainLayout> {
   }
 }
 
-/// Ouvre un outil (les modules 1, 2, 4, 5 et 6 sont en cours de développement).
+/// Ouvre un outil (les modules 1, 2, 4 et 5 sont en cours de développement).
 void openModule(BuildContext context, FarmModule module) {
+  if (module.number == 6) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IrrigationHomeScreen()));
+    return;
+  }
   if (module.number == 3) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -326,6 +363,12 @@ class DashboardTab extends StatelessWidget {
     final provider = context.watch<FarmerProvider>();
     final firstName = provider.farmer?.firstName ?? '';
     final farmName = provider.farm?.name;
+    final irrigation = context.watch<IrrigationProvider>();
+    final next = irrigation.next;
+    final water = irrigation.waterByDay(days: 7);
+    final weekTotal = water.fold<double>(0, (s, e) => s + e.value);
+    final maxDay = water.fold<double>(0, (m, e) => e.value > m ? e.value : m);
+    const dayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -384,11 +427,24 @@ class DashboardTab extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           childAspectRatio: 1.25,
-          children: const [
-            KpiCard(title: 'Parcelles', value: '12', subtitle: '45 hectares', icon: Icons.terrain_rounded, color: GreenovaColors.soil),
-            KpiCard(title: 'Santé', value: '94 %', subtitle: 'Cultures en forme', icon: Icons.local_florist_rounded, color: GreenovaColors.leaf),
-            KpiCard(title: 'Irrigation', value: '18h00', subtitle: 'Parcelle A3 · Tomates', icon: Icons.water_drop_rounded, color: GreenovaColors.water),
-            KpiCard(title: 'Stock', value: '1 alerte', subtitle: 'Engrais NPK bas', icon: Icons.inventory_2_rounded, color: GreenovaColors.terracotta),
+          children: [
+            const KpiCard(title: 'Parcelles', value: '12', subtitle: '45 hectares', icon: Icons.terrain_rounded, color: GreenovaColors.soil),
+            const KpiCard(title: 'Santé', value: '94 %', subtitle: 'Cultures en forme', icon: Icons.local_florist_rounded, color: GreenovaColors.leaf),
+            InkWell(
+              key: const Key('dashboard_irrigation'),
+              borderRadius: leafRadius(24, 8),
+              onTap: () => openModule(context, farmModules[5]),
+              child: KpiCard(
+                title: 'Irrigation',
+                value: next == null ? '—' : frTime(next.at),
+                subtitle: next == null
+                    ? 'Aucun arrosage prévu'
+                    : '${frRelativeDay(next.at, irrigation.now)} · ${next.schedule.plotName}',
+                icon: Icons.water_drop_rounded,
+                color: GreenovaColors.water,
+              ),
+            ),
+            const KpiCard(title: 'Stock', value: '1 alerte', subtitle: 'Engrais NPK bas', icon: Icons.inventory_2_rounded, color: GreenovaColors.terracotta),
           ],
         ),
         const SizedBox(height: 22),
@@ -401,31 +457,33 @@ class DashboardTab extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text('4 320 L', style: AppTheme.display(24))),
+                    Expanded(child: Text(formatLitres(weekTotal), style: AppTheme.display(24))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: GreenovaColors.sage,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text('−4 % vs hier', style: TextStyle(color: GreenovaColors.forest, fontWeight: FontWeight.w700, fontSize: 11)),
+                      child: Text(
+                        "Aujourd'hui : ${formatLitres(water.last.value)}",
+                        style: const TextStyle(color: GreenovaColors.forest, fontWeight: FontWeight.w700, fontSize: 11),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                const SizedBox(
+                SizedBox(
                   height: 150,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      BarStat(day: 'L', value: 0.55),
-                      BarStat(day: 'M', value: 0.75),
-                      BarStat(day: 'M', value: 0.40),
-                      BarStat(day: 'J', value: 0.90),
-                      BarStat(day: 'V', value: 0.68),
-                      BarStat(day: 'S', value: 1.0),
-                      BarStat(day: 'D', value: 0.50, highlighted: true),
+                      for (var i = 0; i < water.length; i++)
+                        BarStat(
+                          day: dayLetters[water[i].key.weekday - 1],
+                          value: maxDay <= 0 ? 0.04 : (water[i].value / maxDay).clamp(0.04, 1.0),
+                          highlighted: i == water.length - 1,
+                        ),
                     ],
                   ),
                 ),
