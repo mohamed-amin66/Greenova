@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import 'greenova_mark.dart';
 
 /// Coins asymétriques en forme de feuille, motif récurrent de Greenova.
 BorderRadius leafRadius([double big = 22, double small = 6]) => BorderRadius.only(
@@ -204,12 +205,7 @@ class GreenovaLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        LeafBadge(
-          icon: Icons.spa_rounded,
-          size: size,
-          filled: true,
-          color: light ? GreenovaColors.wheat : GreenovaColors.forest,
-        ),
+        GreenovaAppIcon(size: size),
         SizedBox(width: size * 0.28),
         Text(
           'Greenova',

@@ -1,11 +1,11 @@
 {
-    "name": "greenova",
-    "short_name": "greenova",
+    "name": "Greenova",
+    "short_name": "Greenova",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1F3D2B",
+    "theme_color": "#1F3D2B",
+    "description": "Greenova — carnet de bord agricole hors ligne.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

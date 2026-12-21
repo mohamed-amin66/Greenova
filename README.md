@@ -1,5 +1,7 @@
 # 🌱 Greenova
 
+<p align="center"><img src="assets/images/logo.png" alt="Logo Greenova" width="140"></p>
+
 **Application mobile de gestion agricole, conçue pour fonctionner sans connexion Internet.**
 
 Greenova permet à un agriculteur de centraliser les activités de son exploitation
@@ -67,6 +69,9 @@ des sillons, fond crème façon papier kraft.
 
 - **Titres** : police *DM Serif Display* embarquée (`assets/fonts/`, licence OFL)
 - **Motifs** : paysage de champs dessiné en code, coins en forme de feuille
+- **Logo** : une pousse qui sort d'un champ labouré devant un soleil levant, dessiné en code (`lib/shared/widgets/greenova_mark.dart`).
+  Les icônes Android (adaptative, ronde, monochrome Android 13) et web se régénèrent avec
+  `flutter test tool/generate_app_icons_test.dart`
 
 **Pour les modules**, utilisez les éléments communs plutôt que des couleurs en dur :
 
