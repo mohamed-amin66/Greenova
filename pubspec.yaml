@@ -24,6 +24,7 @@ dependencies:
 
   # Location & Sensors
   geolocator: ^9.0.2
+  geolocator_android: 5.2.1
 
   # Authentication
   local_auth: ^2.1.11
@@ -48,6 +49,7 @@ dependencies:
 
   # Logging
   logger: ^2.0.1
+  sensors_plus: ^7.1.1
 
 dev_dependencies:
   flutter_test:
@@ -70,3 +72,5 @@ flutter:
     - family: DMSerifDisplay
       fonts:
         - asset: assets/fonts/DMSerifDisplay-Regular.ttf
+dependency_overrides:
+  geolocator_android: 5.2.1

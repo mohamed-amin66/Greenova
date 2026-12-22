@@ -1,6 +1,6 @@
-// Template de Modèles - Module 2: Parcelles et caractéristiques du terrain
 
 import 'package:uuid/uuid.dart';
+import '../../../shared/models/plot_reference_model.dart';
 
 class Plot {
   final String id;
@@ -29,6 +29,7 @@ class Plot {
 
   factory Plot.empty() {
     final now = DateTime.now();
+
     return Plot(
       id: const Uuid().v4(),
       name: '',
@@ -42,6 +43,19 @@ class Plot {
     );
   }
 
+  // Convert the full Plot into a shared lightweight reference.
+  PlotReference toReference() {
+    return PlotReference(
+      id: id,
+      name: name,
+      latitude: latitude,
+      longitude: longitude,
+      areaInHectares: areaInHectares,
+      cropId: cropId.isEmpty ? null : cropId,
+      createdAt: createdAt,
+    );
+  }
+
   Plot copyWith({
     String? id,
     String? name,
@@ -51,6 +65,7 @@ class Plot {
     double? longitude,
     List<GPSPoint>? points,
     TerrainData? terrain,
+    bool clearTerrain = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -62,7 +77,7 @@ class Plot {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       points: points ?? this.points,
-      terrain: terrain ?? this.terrain,
+      terrain: clearTerrain ? null : (terrain ?? this.terrain),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -127,3 +142,4 @@ class TerrainData {
     );
   }
 }
+

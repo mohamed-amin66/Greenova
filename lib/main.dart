@@ -1,3 +1,4 @@
+
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:flutter/material.dart';
@@ -5,12 +6,14 @@ import 'package:provider/provider.dart';
 
 import 'core/storage/local_json_store.dart';
 import 'core/theme/app_theme.dart';
+
 import 'modules/irrigation_et_planning_agricole/providers/irrigation_provider.dart';
 import 'modules/irrigation_et_planning_agricole/repositories/irrigation_repository.dart';
 import 'modules/irrigation_et_planning_agricole/screens/irrigation_home_screen.dart';
 import 'modules/irrigation_et_planning_agricole/services/location_service.dart';
 import 'modules/irrigation_et_planning_agricole/services/reminder_service.dart';
 import 'modules/irrigation_et_planning_agricole/widgets/irrigation_widgets.dart';
+
 import 'modules/profil_et_identification_de_lagriculteur/providers/auth_provider.dart';
 import 'modules/profil_et_identification_de_lagriculteur/providers/farmer_provider.dart';
 import 'modules/profil_et_identification_de_lagriculteur/repositories/farmer_repository.dart';
@@ -19,6 +22,12 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
+
+// Module 2: Parcelles et caractéristiques du terrain
+import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
+import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
+import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
+
 import 'shared/widgets/field_art.dart';
 
 void main() async {
@@ -38,6 +47,10 @@ void main() async {
     reminders: LocalNotificationReminders(),
   );
 
+  // Module 2 : gestion des parcelles
+  final plotRepository = PlotRepository();
+  final plotProvider = PlotProvider(plotRepository);
+
   runApp(
     MultiProvider(
       providers: [
@@ -45,6 +58,10 @@ void main() async {
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: irrigationProvider),
         Provider<LocationService>.value(value: GeolocatorLocationService()),
+
+        // Module 2 providers
+        Provider<PlotRepository>.value(value: plotRepository),
+        ChangeNotifierProvider.value(value: plotProvider),
       ],
       child: const GreenovaApp(),
     ),
@@ -108,7 +125,10 @@ class SplashScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   const Text(
                     'Le carnet de bord de votre exploitation.',
-                    style: TextStyle(color: GreenovaColors.wheatLight, fontSize: 14),
+                    style: TextStyle(
+                      color: GreenovaColors.wheatLight,
+                      fontSize: 14,
+                    ),
                   ),
                   const Spacer(),
                   const SizedBox(
@@ -130,7 +150,13 @@ class SplashScreen extends StatelessWidget {
 // LES 6 OUTILS (couleurs et icônes communes)
 // ---------------------------------------------------------
 class FarmModule {
-  const FarmModule(this.number, this.title, this.subtitle, this.icon, this.color);
+  const FarmModule(
+      this.number,
+      this.title,
+      this.subtitle,
+      this.icon,
+      this.color,
+      );
 
   final int number;
   final String title;
@@ -140,12 +166,48 @@ class FarmModule {
 }
 
 const farmModules = [
-  FarmModule(1, 'Santé des plantes', 'Photos & diagnostic IA', Icons.local_florist_rounded, GreenovaColors.leaf),
-  FarmModule(2, 'Parcelles & terrain', 'GPS, surface et pente', Icons.terrain_rounded, GreenovaColors.soil),
-  FarmModule(3, 'Profil & sécurité', 'Identité et empreinte', Icons.fingerprint_rounded, GreenovaColors.forest),
-  FarmModule(4, 'Récoltes & profits', 'Rendement et ventes', Icons.agriculture_rounded, GreenovaColors.wheat),
-  FarmModule(5, 'Stock agricole', 'Semences, engrais, QR', Icons.inventory_2_rounded, GreenovaColors.terracotta),
-  FarmModule(6, 'Irrigation', 'Planning et rappels', Icons.water_drop_rounded, GreenovaColors.water),
+  FarmModule(
+    1,
+    'Santé des plantes',
+    'Photos & diagnostic IA',
+    Icons.local_florist_rounded,
+    GreenovaColors.leaf,
+  ),
+  FarmModule(
+    2,
+    'Parcelles & terrain',
+    'GPS, surface et pente',
+    Icons.terrain_rounded,
+    GreenovaColors.soil,
+  ),
+  FarmModule(
+    3,
+    'Profil & sécurité',
+    'Identité et empreinte',
+    Icons.fingerprint_rounded,
+    GreenovaColors.forest,
+  ),
+  FarmModule(
+    4,
+    'Récoltes & profits',
+    'Rendement et ventes',
+    Icons.agriculture_rounded,
+    GreenovaColors.wheat,
+  ),
+  FarmModule(
+    5,
+    'Stock agricole',
+    'Semences, engrais, QR',
+    Icons.inventory_2_rounded,
+    GreenovaColors.terracotta,
+  ),
+  FarmModule(
+    6,
+    'Irrigation',
+    'Planning et rappels',
+    Icons.water_drop_rounded,
+    GreenovaColors.water,
+  ),
 ];
 
 // ---------------------------------------------------------
@@ -198,6 +260,7 @@ class _MainLayoutState extends State<MainLayout> {
     final farmerProvider = context.watch<FarmerProvider>();
     final farmer = farmerProvider.farmer;
     final farmName = farmerProvider.farm?.name ?? '';
+
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
@@ -207,7 +270,9 @@ class _MainLayoutState extends State<MainLayout> {
             icon: const Icon(Icons.notifications_none_rounded),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Aucune nouvelle notification')),
+                const SnackBar(
+                  content: Text('Aucune nouvelle notification'),
+                ),
               );
             },
           ),
@@ -229,7 +294,10 @@ class _MainLayoutState extends State<MainLayout> {
                     backgroundColor: GreenovaColors.wheat,
                     child: Text(
                       farmer?.initials ?? '?',
-                      style: const TextStyle(color: GreenovaColors.forestDeep, fontWeight: FontWeight.w800),
+                      style: const TextStyle(
+                        color: GreenovaColors.forestDeep,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -242,15 +310,25 @@ class _MainLayoutState extends State<MainLayout> {
                   Text(
                     farmName,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: GreenovaColors.wheatLight, fontSize: 12),
+                    style: const TextStyle(
+                      color: GreenovaColors.wheatLight,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 8),
             ListTile(
-              leading: const LeafBadge(icon: Icons.home_rounded, size: 36, color: GreenovaColors.forest),
-              title: const Text('Ma ferme', style: TextStyle(fontWeight: FontWeight.w700)),
+              leading: const LeafBadge(
+                icon: Icons.home_rounded,
+                size: 36,
+                color: GreenovaColors.forest,
+              ),
+              title: const Text(
+                'Ma ferme',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
               selected: _currentIndex == 0,
               selectedTileColor: GreenovaColors.parchment,
               onTap: () {
@@ -264,7 +342,11 @@ class _MainLayoutState extends State<MainLayout> {
             ),
             for (final m in farmModules)
               ListTile(
-                leading: LeafBadge(icon: m.icon, size: 36, color: m.color),
+                leading: LeafBadge(
+                  icon: m.icon,
+                  size: 36,
+                  color: m.color,
+                ),
                 title: Text(m.title),
                 onTap: () => _openFromDrawer(context, m),
               ),
@@ -273,8 +355,18 @@ class _MainLayoutState extends State<MainLayout> {
               child: WheatDivider(),
             ),
             ListTile(
-              leading: const LeafBadge(icon: Icons.lock_outline_rounded, size: 36, color: GreenovaColors.terracotta),
-              title: const Text('Verrouiller', style: TextStyle(color: GreenovaColors.terracotta, fontWeight: FontWeight.w700)),
+              leading: const LeafBadge(
+                icon: Icons.lock_outline_rounded,
+                size: 36,
+                color: GreenovaColors.terracotta,
+              ),
+              title: const Text(
+                'Verrouiller',
+                style: TextStyle(
+                  color: GreenovaColors.terracotta,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onTap: () {
                 Navigator.pop(context);
                 context.read<AuthProvider>().lock();
@@ -310,12 +402,29 @@ class _MainLayoutState extends State<MainLayout> {
   }
 }
 
-/// Ouvre un outil (les modules 1, 2, 4 et 5 sont en cours de développement).
+/// Ouvre un outil.
 void openModule(BuildContext context, FarmModule module) {
-  if (module.number == 6) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IrrigationHomeScreen()));
+  // Module 2 : Parcelles et caractéristiques du terrain
+  if (module.number == 2) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const PlotListScreen(),
+      ),
+    );
     return;
   }
+
+  // Module 6 : Irrigation
+  if (module.number == 6) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const IrrigationHomeScreen(),
+      ),
+    );
+    return;
+  }
+
+  // Module 3 : Profil et sécurité
   if (module.number == 3) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -327,18 +436,30 @@ void openModule(BuildContext context, FarmModule module) {
     );
     return;
   }
+
+  // Autres modules encore en développement
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: GreenovaColors.card,
-      icon: LeafBadge(icon: module.icon, color: module.color, size: 52),
-      title: Text(module.title, style: AppTheme.display(20)),
+      icon: LeafBadge(
+        icon: module.icon,
+        color: module.color,
+        size: 52,
+      ),
+      title: Text(
+        module.title,
+        style: AppTheme.display(20),
+      ),
       content: const Text(
         'Cet outil est en cours de préparation par l\'équipe Greenova.',
         textAlign: TextAlign.center,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
+        ),
       ],
     ),
   );
@@ -350,13 +471,33 @@ void openModule(BuildContext context, FarmModule module) {
 class DashboardTab extends StatelessWidget {
   const DashboardTab({Key? key}) : super(key: key);
 
-  static const _days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-  static const _months = [
-    'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+  static const _days = [
+    'lundi',
+    'mardi',
+    'mercredi',
+    'jeudi',
+    'vendredi',
+    'samedi',
+    'dimanche',
   ];
 
-  static String frenchDate(DateTime d) => '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+  static const _months = [
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre',
+  ];
+
+  static String frenchDate(DateTime d) =>
+      '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
 
   @override
   Widget build(BuildContext context) {
@@ -367,8 +508,12 @@ class DashboardTab extends StatelessWidget {
     final next = irrigation.next;
     final water = irrigation.waterByDay(days: 7);
     final weekTotal = water.fold<double>(0, (s, e) => s + e.value);
-    final maxDay = water.fold<double>(0, (m, e) => e.value > m ? e.value : m);
+    final maxDay = water.fold<double>(
+      0,
+          (m, e) => e.value > m ? e.value : m,
+    );
     const dayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -393,7 +538,10 @@ class DashboardTab extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(20),
@@ -401,19 +549,39 @@ class DashboardTab extends StatelessWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.wb_sunny_rounded, size: 14, color: GreenovaColors.wheat),
+                        Icon(
+                          Icons.wb_sunny_rounded,
+                          size: 14,
+                          color: GreenovaColors.wheat,
+                        ),
                         SizedBox(width: 6),
-                        Text('26°C', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                        Text(
+                          '26°C',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              Text('Bonjour, $firstName', style: AppTheme.display(26, color: Colors.white)),
+              Text(
+                'Bonjour, $firstName',
+                style: AppTheme.display(26, color: Colors.white),
+              ),
               if (farmName != null) ...[
                 const SizedBox(height: 4),
-                Text(farmName, style: const TextStyle(color: GreenovaColors.wheatLight, fontSize: 13)),
+                Text(
+                  farmName,
+                  style: const TextStyle(
+                    color: GreenovaColors.wheatLight,
+                    fontSize: 13,
+                  ),
+                ),
               ],
             ],
           ),
@@ -428,8 +596,20 @@ class DashboardTab extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           childAspectRatio: 1.25,
           children: [
-            const KpiCard(title: 'Parcelles', value: '12', subtitle: '45 hectares', icon: Icons.terrain_rounded, color: GreenovaColors.soil),
-            const KpiCard(title: 'Santé', value: '94 %', subtitle: 'Cultures en forme', icon: Icons.local_florist_rounded, color: GreenovaColors.leaf),
+            const KpiCard(
+              title: 'Parcelles',
+              value: '12',
+              subtitle: '45 hectares',
+              icon: Icons.terrain_rounded,
+              color: GreenovaColors.soil,
+            ),
+            const KpiCard(
+              title: 'Santé',
+              value: '94 %',
+              subtitle: 'Cultures en forme',
+              icon: Icons.local_florist_rounded,
+              color: GreenovaColors.leaf,
+            ),
             InkWell(
               key: const Key('dashboard_irrigation'),
               borderRadius: leafRadius(24, 8),
@@ -444,7 +624,13 @@ class DashboardTab extends StatelessWidget {
                 color: GreenovaColors.water,
               ),
             ),
-            const KpiCard(title: 'Stock', value: '1 alerte', subtitle: 'Engrais NPK bas', icon: Icons.inventory_2_rounded, color: GreenovaColors.terracotta),
+            const KpiCard(
+              title: 'Stock',
+              value: '1 alerte',
+              subtitle: 'Engrais NPK bas',
+              icon: Icons.inventory_2_rounded,
+              color: GreenovaColors.terracotta,
+            ),
           ],
         ),
         const SizedBox(height: 22),
@@ -457,16 +643,28 @@ class DashboardTab extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(formatLitres(weekTotal), style: AppTheme.display(24))),
+                    Expanded(
+                      child: Text(
+                        formatLitres(weekTotal),
+                        style: AppTheme.display(24),
+                      ),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: GreenovaColors.sage,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         "Aujourd'hui : ${formatLitres(water.last.value)}",
-                        style: const TextStyle(color: GreenovaColors.forest, fontWeight: FontWeight.w700, fontSize: 11),
+                        style: const TextStyle(
+                          color: GreenovaColors.forest,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -481,7 +679,9 @@ class DashboardTab extends StatelessWidget {
                       for (var i = 0; i < water.length; i++)
                         BarStat(
                           day: dayLetters[water[i].key.weekday - 1],
-                          value: maxDay <= 0 ? 0.04 : (water[i].value / maxDay).clamp(0.04, 1.0),
+                          value: maxDay <= 0
+                              ? 0.04
+                              : (water[i].value / maxDay).clamp(0.04, 1.0),
                           highlighted: i == water.length - 1,
                         ),
                     ],
@@ -502,17 +702,31 @@ class DashboardTab extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const LeafBadge(icon: Icons.tips_and_updates_rounded, color: GreenovaColors.soil, filled: true),
+              const LeafBadge(
+                icon: Icons.tips_and_updates_rounded,
+                color: GreenovaColors.soil,
+                filled: true,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Conseil du jour', style: AppTheme.display(16, color: GreenovaColors.soil)),
+                    Text(
+                      'Conseil du jour',
+                      style: AppTheme.display(
+                        16,
+                        color: GreenovaColors.soil,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     const Text(
                       'Arrosez tôt le matin ou en fin de journée : moins d\'évaporation, plus d\'eau pour les racines.',
-                      style: TextStyle(color: GreenovaColors.ink, fontSize: 13, height: 1.4),
+                      style: TextStyle(
+                        color: GreenovaColors.ink,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -553,7 +767,8 @@ class ModulesTab extends StatelessWidget {
             childAspectRatio: 0.95,
           ),
           itemCount: farmModules.length,
-          itemBuilder: (context, index) => ModuleCard(module: farmModules[index]),
+          itemBuilder: (context, index) =>
+              ModuleCard(module: farmModules[index]),
         ),
       ],
     );
@@ -568,6 +783,7 @@ class ModuleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = leafRadius(28, 8);
+
     return Material(
       color: GreenovaColors.card,
       shape: RoundedRectangleBorder(
@@ -585,7 +801,10 @@ class ModuleCard extends StatelessWidget {
               top: 4,
               child: Text(
                 module.number.toString().padLeft(2, '0'),
-                style: AppTheme.display(40, color: module.color.withValues(alpha: 0.16)),
+                style: AppTheme.display(
+                  40,
+                  color: module.color.withValues(alpha: 0.16),
+                ),
               ),
             ),
             // Bande de couleur en bas, comme un rang de culture
@@ -593,20 +812,30 @@ class ModuleCard extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: Container(height: 5, color: module.color.withValues(alpha: 0.7)),
+              child: Container(
+                height: 5,
+                color: module.color.withValues(alpha: 0.7),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  LeafBadge(icon: module.icon, color: module.color, size: 46),
+                  LeafBadge(
+                    icon: module.icon,
+                    color: module.color,
+                    size: 46,
+                  ),
                   const Spacer(),
                   Text(module.title, style: AppTheme.display(16)),
                   const SizedBox(height: 4),
                   Text(
                     module.subtitle,
-                    style: const TextStyle(fontSize: 12, color: GreenovaColors.inkMuted),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: GreenovaColors.inkMuted,
+                    ),
                   ),
                 ],
               ),
@@ -628,7 +857,13 @@ class KpiCard extends StatelessWidget {
   final IconData icon;
   final Color color;
 
-  const KpiCard({required this.title, required this.value, required this.subtitle, required this.icon, required this.color});
+  const KpiCard({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -647,7 +882,15 @@ class KpiCard extends StatelessWidget {
               LeafBadge(icon: icon, color: color, size: 34),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: GreenovaColors.inkMuted, fontWeight: FontWeight.w600)),
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: GreenovaColors.inkMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),
@@ -658,7 +901,15 @@ class KpiCard extends StatelessWidget {
             child: Text(value, style: AppTheme.display(22)),
           ),
           const SizedBox(height: 2),
-          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: GreenovaColors.inkMuted)),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              color: GreenovaColors.inkMuted,
+            ),
+          ),
         ],
       ),
     );
@@ -671,7 +922,11 @@ class BarStat extends StatelessWidget {
   final double value;
   final bool highlighted;
 
-  const BarStat({required this.day, required this.value, this.highlighted = false});
+  const BarStat({
+    required this.day,
+    required this.value,
+    this.highlighted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -690,10 +945,19 @@ class BarStat extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: highlighted
-                        ? const [GreenovaColors.wheat, GreenovaColors.terracotta]
-                        : [GreenovaColors.water, GreenovaColors.water.withValues(alpha: 0.45)],
+                        ? const [
+                      GreenovaColors.wheat,
+                      GreenovaColors.terracotta,
+                    ]
+                        : [
+                      GreenovaColors.water,
+                      GreenovaColors.water.withValues(alpha: 0.45),
+                    ],
                   ),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(10), bottom: Radius.circular(4)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(10),
+                    bottom: Radius.circular(4),
+                  ),
                 ),
               ),
             ),
@@ -704,7 +968,9 @@ class BarStat extends StatelessWidget {
           day,
           style: TextStyle(
             fontSize: 12,
-            color: highlighted ? GreenovaColors.terracotta : GreenovaColors.inkMuted,
+            color: highlighted
+                ? GreenovaColors.terracotta
+                : GreenovaColors.inkMuted,
             fontWeight: highlighted ? FontWeight.w800 : FontWeight.w500,
           ),
         ),
