@@ -1,8 +1,10 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'core/database/app_database.dart' show AppDatabase;
 import 'core/storage/local_json_store.dart';
 import 'core/theme/app_theme.dart';
 import 'modules/irrigation_et_planning_agricole/providers/irrigation_provider.dart';
@@ -19,6 +21,10 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
+import 'modules/sante_et_croissance_des_plantes/providers/plant_provider.dart';
+import 'modules/sante_et_croissance_des_plantes/repositories/health_overview.dart';
+import 'modules/sante_et_croissance_des_plantes/repositories/plant_repository.dart';
+import 'modules/sante_et_croissance_des_plantes/screens/plant_module_entry.dart';
 import 'shared/widgets/field_art.dart';
 
 void main() async {
@@ -41,6 +47,12 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        Provider<AppDatabase>(
+          create: (_) => AppDatabase.local(),
+          dispose: (_, database) => database.close(),
+        ),
+        Provider(create: (context) => PlantRepository(context.read<AppDatabase>())),
+        ChangeNotifierProvider(create: (context) => PlantProvider(context.read<PlantRepository>())),
         ChangeNotifierProvider.value(value: farmerProvider),
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: irrigationProvider),
@@ -59,22 +71,48 @@ void main() async {
   ]);
 }
 
-class GreenovaApp extends StatelessWidget {
+class GreenovaApp extends StatefulWidget {
   const GreenovaApp({Key? key}) : super(key: key);
 
   @override
+  State<GreenovaApp> createState() => _GreenovaAppState();
+}
+
+class _GreenovaAppState extends State<GreenovaApp> {
+  final router = GoRouter(routes: [
+    GoRoute(
+      path: '/',
+      builder: (_, state) => const AuthGate(
+        splash: SplashScreen(),
+        child: MainLayout(),
+      ),
+      routes: [
+        GoRoute(
+          path: 'sante',
+          redirect: (context, state) =>
+              context.read<AuthProvider>().isConfigured ? null : '/',
+          builder: (_, state) => const PlantModuleEntry(),
+        ),
+      ],
+    ),
+  ]);
+
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
+      routerConfig: router,
       builder: (context, child) => InactivityDetector(
         child: LockOverlay(child: child),
       ),
       title: 'Greenova',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const AuthGate(
-        splash: SplashScreen(),
-        child: MainLayout(),
-      ),
     );
   }
 }
@@ -297,7 +335,7 @@ class _MainLayoutState extends State<MainLayout> {
           NavigationDestination(
             icon: Icon(Icons.grid_view_outlined),
             selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'Outils',
+            label: 'Gestion',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
@@ -310,8 +348,12 @@ class _MainLayoutState extends State<MainLayout> {
   }
 }
 
-/// Ouvre un outil (les modules 1, 2, 4 et 5 sont en cours de développement).
+/// Ouvre un outil depuis la grille ou le menu latéral.
 void openModule(BuildContext context, FarmModule module) {
+  if (module.number == 1) {
+    context.push('/sante');
+    return;
+  }
   if (module.number == 6) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IrrigationHomeScreen()));
     return;
@@ -429,7 +471,7 @@ class DashboardTab extends StatelessWidget {
           childAspectRatio: 1.25,
           children: [
             const KpiCard(title: 'Parcelles', value: '12', subtitle: '45 hectares', icon: Icons.terrain_rounded, color: GreenovaColors.soil),
-            const KpiCard(title: 'Santé', value: '94 %', subtitle: 'Cultures en forme', icon: Icons.local_florist_rounded, color: GreenovaColors.leaf),
+            const _HealthCard(),
             InkWell(
               key: const Key('dashboard_irrigation'),
               borderRadius: leafRadius(24, 8),
@@ -621,6 +663,43 @@ class ModuleCard extends StatelessWidget {
 // ---------------------------------------------------------
 // WIDGETS DU TABLEAU DE BORD
 // ---------------------------------------------------------
+class _HealthCard extends StatefulWidget {
+  const _HealthCard();
+
+  @override
+  State<_HealthCard> createState() => _HealthCardState();
+}
+
+class _HealthCardState extends State<_HealthCard> {
+  late final Stream<int>? count;
+
+  @override
+  void initState() {
+    super.initState();
+    final db = context.read<AppDatabase?>();
+    count = db == null ? null : HealthOverview.watchPlantCount(db);
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        key: const Key('dashboard_health'),
+        borderRadius: leafRadius(24, 8),
+        onTap: () => openModule(context, farmModules.first),
+        child: StreamBuilder<int>(
+          stream: count,
+          builder: (_, snapshot) => KpiCard(
+            title: 'Santé',
+            value: snapshot.data?.toString() ?? '—',
+            subtitle: snapshot.hasError
+                ? 'Indisponible'
+                : snapshot.data == 1 ? 'Plante suivie' : 'Plantes suivies',
+            icon: Icons.local_florist_rounded,
+            color: GreenovaColors.leaf,
+          ),
+        ),
+      );
+}
+
 class KpiCard extends StatelessWidget {
   final String title;
   final String value;
