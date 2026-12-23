@@ -67,7 +67,8 @@ void main() {
         expiryDate: expiry,
         plotId: 'plot-8',
         cropId: 'crop-3',
-        notes: 'Livraison du matin');
+        notes: 'Livraison du matin',
+        photoPath: '/stock_receipts/recu.jpg');
 
     final restored = StockProvider(StockRepository(store));
     addTearDown(restored.dispose);
@@ -79,6 +80,7 @@ void main() {
     expect(restored.movements.single.cropId, 'crop-3');
     expect(restored.movements.single.expiryDate, expiry);
     expect(restored.movements.single.notes, 'Livraison du matin');
+    expect(restored.movements.single.photoPath, '/stock_receipts/recu.jpg');
   });
 
   test('expiry alerts only include estimated remaining incoming stock',

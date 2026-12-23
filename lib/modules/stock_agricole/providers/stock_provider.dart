@@ -89,7 +89,8 @@ class StockProvider extends ChangeNotifier {
       DateTime? expiryDate,
       String notes = '',
       String? plotId,
-      String? cropId}) async {
+      String? cropId,
+      String? photoPath}) async {
     if (amount <= 0 || !_products.any((p) => p.id == productId)) return false;
     if (type == 'exit' && amount > quantity(productId)) return false;
     final now = DateTime.now();
@@ -106,6 +107,7 @@ class StockProvider extends ChangeNotifier {
           plotId: plotId,
           cropId: cropId,
           notes: notes,
+          photoPath: photoPath,
           createdAt: now)
     ];
     await _persist();

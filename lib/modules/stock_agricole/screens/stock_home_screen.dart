@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
@@ -352,6 +356,7 @@ class StockHomeScreen extends StatelessWidget {
     var reason = 'purchase';
     var movementDate = DateTime.now();
     DateTime? expiryDate;
+    String? receiptPhotoPath;
     final amount = TextEditingController();
     final notes = TextEditingController();
     final key = GlobalKey<FormState>();
@@ -460,6 +465,99 @@ class StockHomeScreen extends StatelessWidget {
                                               0
                                           ? 'Quantité invalide'
                                           : null),
+                                  const SizedBox(height: 8),
+                                  Row(children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          final source =
+                                              await showModalBottomSheet<
+                                                  ImageSource>(
+                                            context: ctx,
+                                            builder: (sheetContext) => SafeArea(
+                                              child: Wrap(children: [
+                                                ListTile(
+                                                  leading: const Icon(Icons
+                                                      .camera_alt_outlined),
+                                                  title: const Text(
+                                                      'Prendre une photo'),
+                                                  onTap: () => Navigator.pop(
+                                                      sheetContext,
+                                                      ImageSource.camera),
+                                                ),
+                                                ListTile(
+                                                  leading: const Icon(Icons
+                                                      .photo_library_outlined),
+                                                  title: const Text(
+                                                      'Choisir dans la galerie'),
+                                                  onTap: () => Navigator.pop(
+                                                      sheetContext,
+                                                      ImageSource.gallery),
+                                                ),
+                                              ]),
+                                            ),
+                                          );
+                                          if (source == null || !ctx.mounted)
+                                            return;
+                                          try {
+                                            final picked =
+                                                await ImagePicker().pickImage(
+                                              source: source,
+                                              maxWidth: 1600,
+                                              imageQuality: 82,
+                                            );
+                                            if (picked == null || !ctx.mounted)
+                                              return;
+                                            final directory =
+                                                await getApplicationDocumentsDirectory();
+                                            final receipts = Directory(
+                                                '${directory.path}${Platform.pathSeparator}stock_receipts');
+                                            await receipts.create(
+                                                recursive: true);
+                                            final saved =
+                                                await File(picked.path).copy(
+                                              '${receipts.path}${Platform.pathSeparator}${DateTime.now().microsecondsSinceEpoch}.jpg',
+                                            );
+                                            if (ctx.mounted)
+                                              set(() => receiptPhotoPath =
+                                                  saved.path);
+                                          } catch (_) {
+                                            if (ctx.mounted) {
+                                              ScaffoldMessenger.of(ctx)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                    content: Text(
+                                                        'Impossible d’ajouter cette photo.')),
+                                              );
+                                            }
+                                          }
+                                        },
+                                        icon: const Icon(
+                                            Icons.receipt_long_outlined),
+                                        label: Text(receiptPhotoPath == null
+                                            ? 'Ajouter un justificatif'
+                                            : 'Changer la photo'),
+                                      ),
+                                    ),
+                                    if (receiptPhotoPath != null)
+                                      IconButton(
+                                        tooltip: 'Supprimer la photo',
+                                        onPressed: () =>
+                                            set(() => receiptPhotoPath = null),
+                                        icon: const Icon(Icons.close),
+                                      ),
+                                  ]),
+                                  if (receiptPhotoPath != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.file(
+                                            File(receiptPhotoPath!),
+                                            height: 110,
+                                            fit: BoxFit.cover),
+                                      ),
+                                    ),
                                   DropdownButtonFormField<String>(
                                       value: reason,
                                       decoration: const InputDecoration(
@@ -554,7 +652,8 @@ class StockHomeScreen extends StatelessWidget {
                                           linkedCropId.isEmpty
                                       ? null
                                       : linkedCropId,
-                                  notes: notes.text.trim());
+                                  notes: notes.text.trim(),
+                                  photoPath: receiptPhotoPath);
                               if (!ok) {
                                 ScaffoldMessenger.of(ctx).showSnackBar(
                                     const SnackBar(
@@ -725,6 +824,27 @@ class _MovementHistoryState extends State<_MovementHistory> {
                 ),
                 title: Text(product?.name ?? 'Produit'),
                 subtitle: Text(details.join(' · ')),
+                isThreeLine: movement.photoPath != null,
+                onTap: movement.photoPath == null
+                    ? null
+                    : () => showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => Dialog(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                      'Justificatif · ${product?.name ?? 'Produit'}'),
+                                  const SizedBox(height: 10),
+                                  Image.file(File(movement.photoPath!),
+                                      fit: BoxFit.contain),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                 trailing: Text(
                   '${movement.type == 'entry' ? '+' : '−'}$amount ${product?.unit ?? ''}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
