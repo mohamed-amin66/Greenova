@@ -5,6 +5,7 @@ import '../../parcelles_et_caracteristiques_du_terrain/providers/plot_provider.d
 import '../models/stock_models.dart';
 import '../providers/stock_provider.dart';
 import 'product_qr_label_dialog.dart';
+import 'product_qr_scanner_screen.dart';
 
 class StockHomeScreen extends StatelessWidget {
   const StockHomeScreen({super.key});
@@ -17,6 +18,10 @@ class StockHomeScreen extends StatelessWidget {
             bottom: const TabBar(
                 tabs: [Tab(text: 'Produits'), Tab(text: 'Mouvements')]),
             actions: [
+              IconButton(
+                  tooltip: 'Scanner un QR produit',
+                  onPressed: () => _scanProduct(context),
+                  icon: const Icon(Icons.qr_code_scanner_rounded)),
               IconButton(
                   onPressed: () => _productForm(context),
                   icon: const Icon(Icons.add))
@@ -148,6 +153,56 @@ class StockHomeScreen extends StatelessWidget {
       r;
   static String _date(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  static Future<void> _scanProduct(BuildContext context) async {
+    final productId = await Navigator.of(context).push<String>(
+        MaterialPageRoute(builder: (_) => const ProductQrScannerScreen()));
+    if (!context.mounted || productId == null) return;
+    final provider = context.read<StockProvider>();
+    final product =
+        provider.products.where((item) => item.id == productId).firstOrNull;
+    if (product == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Fiche produit introuvable sur ce téléphone.')));
+      return;
+    }
+    final quantity = provider.quantity(product.id);
+    final low = product.minStockLevel > 0 && quantity <= product.minStockLevel;
+    await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+              icon: const Icon(Icons.inventory_2_outlined,
+                  color: GreenovaColors.terracotta),
+              title: Text(product.name, textAlign: TextAlign.center),
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(_category(product.category)),
+                const SizedBox(height: 18),
+                Text(
+                  '${quantity.toStringAsFixed(quantity % 1 == 0 ? 0 : 2)} ${product.unit}',
+                  style: AppTheme.display(30,
+                      color: low
+                          ? GreenovaColors.terracotta
+                          : GreenovaColors.forest),
+                ),
+                const Text('stock actuellement enregistré'),
+                if (product.description.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(product.description, textAlign: TextAlign.center),
+                ],
+                if (low) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                      'Sous le seuil de ${product.minStockLevel} ${product.unit}',
+                      style: const TextStyle(color: GreenovaColors.terracotta)),
+                ],
+              ]),
+              actions: [
+                FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Fermer')),
+              ],
+            ));
+  }
 
   static Future<void> _productForm(BuildContext context,
       {Product? product}) async {
