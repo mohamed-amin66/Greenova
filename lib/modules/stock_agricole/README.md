@@ -7,6 +7,7 @@ Le module suit les produits agricoles, les entrées et sorties et le niveau disp
 - Créer et modifier une fiche produit : nom, catégorie, description, unité, seuil bas et fournisseur.
 - Enregistrer une entrée (achat/réception/ajustement) ou une sortie (utilisation/perte/ajustement), avec sa date et une note facultative.
 - Ajouter une date de péremption à une entrée quand elle est connue.
+- Générer une étiquette QR par produit et l'exporter en PDF pour impression ou partage.
 - Rejeter une sortie supérieure au stock disponible.
 - Consulter l'historique des mouvements, filtré par produit et par entrées/sorties, ainsi que les alertes de stock bas et de péremption.
 - Fonctionner hors ligne avec le stockage local JSON commun.
@@ -17,4 +18,4 @@ Le module suit les produits agricoles, les entrées et sorties et le niveau disp
 
 ## Limites actuelles
 
-Les quantités expirant encore en stock sont estimées en consommant les entrées les plus anciennes en premier. Cette approximation ne sait pas quelle entrée a réellement été utilisée. Le scan QR/code-barres et les photos de justificatifs restent à intégrer. Le QR prévu identifiera un produit et ouvrira sa fiche de stock, sans prétendre représenter le contenu d'une boîte précise. Les associations parcelle/culture sont prévues dans le modèle de mouvement mais les choix ne sont pas encore branchés à des données de parcelles partagées.
+Les quantités expirant encore en stock sont estimées en consommant les entrées les plus anciennes en premier. Cette approximation ne sait pas quelle entrée a réellement été utilisée. Le scan QR reste à intégrer. Le code imprimé identifie un produit et s'ouvrira sur sa fiche de stock, sans prétendre représenter le contenu d'une boîte précise. Les photos de justificatifs restent à intégrer.

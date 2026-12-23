@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
 import '../models/stock_models.dart';
 import '../providers/stock_provider.dart';
+import 'product_qr_label_dialog.dart';
 
 class StockHomeScreen extends StatelessWidget {
   const StockHomeScreen({super.key});
@@ -96,19 +97,29 @@ class StockHomeScreen extends StatelessWidget {
                                 const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(
                             '${_category(x.category)} · seuil ${x.minStockLevel} ${x.unit}'),
-                        trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                  '${qty.toStringAsFixed(qty % 1 == 0 ? 0 : 1)} ${x.unit}',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: low
-                                          ? GreenovaColors.terracotta
-                                          : GreenovaColors.forest)),
-                              const Text('disponible',
-                                  style: TextStyle(fontSize: 11))
-                            ]),
+                        trailing:
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                          Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                    '${qty.toStringAsFixed(qty % 1 == 0 ? 0 : 1)} ${x.unit}',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: low
+                                            ? GreenovaColors.terracotta
+                                            : GreenovaColors.forest)),
+                                const Text('disponible',
+                                    style: TextStyle(fontSize: 11))
+                              ]),
+                          IconButton(
+                              tooltip: 'Voir et exporter le QR',
+                              onPressed: () => showDialog<void>(
+                                  context: context,
+                                  builder: (_) =>
+                                      ProductQrLabelDialog(product: x)),
+                              icon: const Icon(Icons.qr_code_2_rounded)),
+                        ]),
                         onTap: () => _productForm(context, product: x)));
               }),
               const SizedBox(height: 70),
