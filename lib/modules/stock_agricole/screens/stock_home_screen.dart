@@ -29,15 +29,46 @@ class StockHomeScreen extends StatelessWidget {
           return TabBarView(children: [
             ListView(padding: const EdgeInsets.all(16), children: [
               if (p.lowStock.isNotEmpty)
-                Card(
-                    color: const Color(0xFFFFF1E7),
-                    child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(
-                            '${p.lowStock.length} produit(s) sous le seuil minimum',
-                            style: const TextStyle(
-                                color: GreenovaColors.terracotta,
-                                fontWeight: FontWeight.w600)))),
+                _AlertGroup(
+                    title: 'Stock bas',
+                    icon: Icons.warning_amber_rounded,
+                    children: p.lowStock
+                        .map((product) => _AlertLine(
+                            title: product.name,
+                            detail:
+                                '${p.quantity(product.id)} ${product.unit} disponible(s) · seuil ${product.minStockLevel} ${product.unit}'))
+                        .toList(),
+                    color: GreenovaColors.terracotta),
+              if (p.expiringEntries.isNotEmpty)
+                _AlertGroup(
+                    title: 'Péremption proche',
+                    icon: Icons.event_available_outlined,
+                    children: p.expiringEntries.map((entry) {
+                      final product = p.products
+                          .where((item) => item.id == entry.productId)
+                          .firstOrNull;
+                      final remaining = p.remainingByEntry[entry.id] ?? 0;
+                      return _AlertLine(
+                          title: product?.name ?? 'Produit',
+                          detail:
+                              '$remaining ${product?.unit ?? ''} estimé(s) · ${_date(entry.expiryDate!)}');
+                    }).toList(),
+                    color: GreenovaColors.wheat),
+              if (p.expiredEntries.isNotEmpty)
+                _AlertGroup(
+                    title: 'Stock expiré à vérifier',
+                    icon: Icons.error_outline_rounded,
+                    children: p.expiredEntries.map((entry) {
+                      final product = p.products
+                          .where((item) => item.id == entry.productId)
+                          .firstOrNull;
+                      final remaining = p.remainingByEntry[entry.id] ?? 0;
+                      return _AlertLine(
+                          title: product?.name ?? 'Produit',
+                          detail:
+                              '$remaining ${product?.unit ?? ''} estimé(s) · expiré le ${_date(entry.expiryDate!)}');
+                    }).toList(),
+                    color: GreenovaColors.danger),
               const SizedBox(height: 10),
               if (p.products.isEmpty)
                 const Padding(
@@ -81,37 +112,7 @@ class StockHomeScreen extends StatelessWidget {
               }),
               const SizedBox(height: 70),
             ]),
-            ListView(padding: const EdgeInsets.all(16), children: [
-              if (p.movements.isEmpty)
-                const Padding(
-                    padding: EdgeInsets.all(36),
-                    child: Text(
-                        'Les entrées et sorties de stock apparaîtront ici.',
-                        textAlign: TextAlign.center)),
-              ...p.movements.reversed.map((m) {
-                final x =
-                    p.products.where((e) => e.id == m.productId).firstOrNull;
-                return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                        leading: Icon(
-                            m.type == 'entry'
-                                ? Icons.south_west
-                                : Icons.north_east,
-                            color: m.type == 'entry'
-                                ? GreenovaColors.leaf
-                                : GreenovaColors.terracotta),
-                        title: Text(x?.name ?? 'Produit'),
-                        subtitle: Text(
-                            '${_reason(m.reason)} · ${_date(m.date)}${m.notes.isEmpty ? '' : '\n${m.notes}'}'),
-                        isThreeLine: m.notes.isNotEmpty,
-                        trailing: Text(
-                            '${m.type == 'entry' ? '+' : '−'}${m.quantity} ${x?.unit ?? ''}',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold))));
-              }),
-              const SizedBox(height: 70)
-            ])
+            const _MovementHistory()
           ]);
         }),
       ));
@@ -127,6 +128,7 @@ class StockHomeScreen extends StatelessWidget {
   static String _reason(String r) =>
       {
         'purchase': 'Achat',
+        'delivery': 'Réception',
         'usage': 'Utilisation',
         'waste': 'Perte',
         'adjustment': 'Ajustement'
@@ -259,6 +261,8 @@ class StockHomeScreen extends StatelessWidget {
     var selected = p.products.first.id;
     var type = 'entry';
     var reason = 'purchase';
+    var movementDate = DateTime.now();
+    DateTime? expiryDate;
     final amount = TextEditingController();
     final notes = TextEditingController();
     final key = GlobalKey<FormState>();
@@ -269,66 +273,119 @@ class StockHomeScreen extends StatelessWidget {
                     title: const Text('Mouvement de stock'),
                     content: Form(
                         key: key,
-                        child:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                          DropdownButtonFormField(
-                              value: selected,
-                              decoration:
-                                  const InputDecoration(labelText: 'Produit'),
-                              items: p.products
-                                  .map((x) => DropdownMenuItem(
-                                      value: x.id, child: Text(x.name)))
-                                  .toList(),
-                              onChanged: (v) => set(() => selected = v!)),
-                          SegmentedButton<String>(
-                              segments: const [
-                                ButtonSegment(
-                                    value: 'entry',
-                                    label: Text('Entrée'),
-                                    icon: Icon(Icons.add)),
-                                ButtonSegment(
-                                    value: 'exit',
-                                    label: Text('Sortie'),
-                                    icon: Icon(Icons.remove))
-                              ],
-                              selected: {
-                                type
-                              },
-                              onSelectionChanged: (v) => set(() {
-                                    type = v.first;
-                                    reason =
-                                        type == 'entry' ? 'purchase' : 'usage';
-                                  })),
-                          TextFormField(
-                              controller: amount,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                      decimal: true),
-                              decoration: InputDecoration(
-                                  labelText:
-                                      'Quantité (${p.products.firstWhere((x) => x.id == selected).unit})'),
-                              validator: (v) => (double.tryParse(
-                                              (v ?? '').replaceAll(',', '.')) ??
-                                          0) <=
-                                      0
-                                  ? 'Quantité invalide'
-                                  : null),
-                          DropdownButtonFormField(
-                              value: reason,
-                              decoration:
-                                  const InputDecoration(labelText: 'Motif'),
-                              items: (type == 'entry'
-                                      ? const ['purchase', 'adjustment']
-                                      : const ['usage', 'waste', 'adjustment'])
-                                  .map((r) => DropdownMenuItem(
-                                      value: r, child: Text(_reason(r))))
-                                  .toList(),
-                              onChanged: (v) => set(() => reason = v!)),
-                          TextField(
-                              controller: notes,
-                              decoration: const InputDecoration(
-                                  labelText: 'Note (facultatif)'))
-                        ])),
+                        child: SingleChildScrollView(
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            DropdownButtonFormField(
+                                value: selected,
+                                decoration:
+                                    const InputDecoration(labelText: 'Produit'),
+                                items: p.products
+                                    .map((x) => DropdownMenuItem(
+                                        value: x.id, child: Text(x.name)))
+                                    .toList(),
+                                onChanged: (v) => set(() => selected = v!)),
+                            SegmentedButton<String>(
+                                segments: const [
+                                  ButtonSegment(
+                                      value: 'entry',
+                                      label: Text('Entrée'),
+                                      icon: Icon(Icons.add)),
+                                  ButtonSegment(
+                                      value: 'exit',
+                                      label: Text('Sortie'),
+                                      icon: Icon(Icons.remove))
+                                ],
+                                selected: {
+                                  type
+                                },
+                                onSelectionChanged: (v) => set(() {
+                                      type = v.first;
+                                      reason = type == 'entry'
+                                          ? 'purchase'
+                                          : 'usage';
+                                    })),
+                            TextFormField(
+                                controller: amount,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
+                                decoration: InputDecoration(
+                                    labelText:
+                                        'Quantité (${p.products.firstWhere((x) => x.id == selected).unit})'),
+                                validator: (v) => (double.tryParse((v ?? '')
+                                                .replaceAll(',', '.')) ??
+                                            0) <=
+                                        0
+                                    ? 'Quantité invalide'
+                                    : null),
+                            DropdownButtonFormField<String>(
+                                value: reason,
+                                decoration:
+                                    const InputDecoration(labelText: 'Motif'),
+                                items: (type == 'entry'
+                                        ? const [
+                                            'purchase',
+                                            'delivery',
+                                            'adjustment'
+                                          ]
+                                        : const [
+                                            'usage',
+                                            'waste',
+                                            'adjustment'
+                                          ])
+                                    .map((r) => DropdownMenuItem(
+                                        value: r, child: Text(_reason(r))))
+                                    .toList(),
+                                onChanged: (v) => set(() => reason = v!)),
+                            ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading:
+                                    const Icon(Icons.calendar_today_outlined),
+                                title: const Text('Date du mouvement'),
+                                subtitle: Text(_date(movementDate)),
+                                onTap: () async {
+                                  final value = await showDatePicker(
+                                      context: ctx,
+                                      initialDate: movementDate,
+                                      firstDate: DateTime(2000),
+                                      lastDate: DateTime.now());
+                                  if (value != null)
+                                    set(() => movementDate = value);
+                                }),
+                            if (type == 'entry')
+                              ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                      Icons.event_available_outlined),
+                                  title: const Text(
+                                      'Date de péremption (facultatif)'),
+                                  subtitle: Text(expiryDate == null
+                                      ? 'Aucune date indiquée'
+                                      : _date(expiryDate!)),
+                                  trailing: expiryDate == null
+                                      ? null
+                                      : IconButton(
+                                          tooltip: 'Effacer la date',
+                                          onPressed: () =>
+                                              set(() => expiryDate = null),
+                                          icon: const Icon(Icons.close)),
+                                  onTap: () async {
+                                    final value = await showDatePicker(
+                                        context: ctx,
+                                        initialDate:
+                                            expiryDate ?? DateTime.now(),
+                                        firstDate: DateTime(2000),
+                                        lastDate: DateTime(2100));
+                                    if (value != null)
+                                      set(() => expiryDate = value);
+                                  }),
+                            TextField(
+                                controller: notes,
+                                decoration: const InputDecoration(
+                                    labelText: 'Note (facultatif)'))
+                          ]),
+                        )),
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(ctx),
@@ -342,6 +399,8 @@ class StockHomeScreen extends StatelessWidget {
                                 amount: double.parse(
                                     amount.text.replaceAll(',', '.')),
                                 reason: reason,
+                                date: movementDate,
+                                expiryDate: expiryDate,
                                 notes: notes.text.trim());
                             if (!ok) {
                               ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
@@ -356,4 +415,175 @@ class StockHomeScreen extends StatelessWidget {
     amount.dispose();
     notes.dispose();
   }
+}
+
+class _AlertGroup extends StatelessWidget {
+  const _AlertGroup({
+    required this.title,
+    required this.icon,
+    required this.children,
+    required this.color,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<_AlertLine> children;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: const Color(0xFFFFFCF5),
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(icon, size: 20, color: color),
+                const SizedBox(width: 8),
+                Text(title,
+                    style:
+                        TextStyle(color: color, fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 8),
+              ...children,
+            ],
+          ),
+        ),
+      );
+}
+
+class _AlertLine extends StatelessWidget {
+  const _AlertLine({required this.title, required this.detail});
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 13))),
+          const SizedBox(width: 10),
+          Flexible(
+              child: Text(detail,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                      color: GreenovaColors.inkMuted, fontSize: 12))),
+        ]),
+      );
+}
+
+class _MovementHistory extends StatefulWidget {
+  const _MovementHistory();
+
+  @override
+  State<_MovementHistory> createState() => _MovementHistoryState();
+}
+
+class _MovementHistoryState extends State<_MovementHistory> {
+  String? _productId;
+  String _kind = 'all';
+
+  @override
+  Widget build(BuildContext context) => Consumer<StockProvider>(
+        builder: (context, provider, _) {
+          final products = provider.products;
+          if (_productId != null &&
+              !products.any((product) => product.id == _productId)) {
+            _productId = null;
+          }
+          final movements = provider.movements.where((movement) {
+            final productMatches =
+                _productId == null || movement.productId == _productId;
+            final typeMatches = _kind == 'all' || movement.type == _kind;
+            return productMatches && typeMatches;
+          }).toList()
+            ..sort((a, b) => b.date.compareTo(a.date));
+
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            DropdownButtonFormField<String?>(
+              value: _productId,
+              decoration: const InputDecoration(
+                  labelText: 'Filtrer par produit',
+                  prefixIcon: Icon(Icons.inventory_2_outlined)),
+              items: [
+                const DropdownMenuItem<String?>(
+                    value: null, child: Text('Tous les produits')),
+                ...products.map((product) => DropdownMenuItem<String?>(
+                    value: product.id, child: Text(product.name))),
+              ],
+              onChanged: (value) => setState(() => _productId = value),
+            ),
+            const SizedBox(height: 10),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'all', label: Text('Tout')),
+                ButtonSegment(value: 'entry', label: Text('Entrées')),
+                ButtonSegment(value: 'exit', label: Text('Sorties')),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (value) =>
+                  setState(() => _kind = value.first),
+            ),
+            const SizedBox(height: 14),
+            if (movements.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    provider.movements.isEmpty
+                        ? 'Les entrées et sorties de stock apparaîtront ici.'
+                        : 'Aucun mouvement ne correspond à ces filtres.',
+                    textAlign: TextAlign.center,
+                  )),
+            ...movements.map((movement) {
+              final product = products
+                  .where((item) => item.id == movement.productId)
+                  .firstOrNull;
+              final amount = movement.quantity % 1 == 0
+                  ? movement.quantity.toStringAsFixed(0)
+                  : movement.quantity.toStringAsFixed(2);
+              final details = [
+                _MovementReason.label(movement.reason),
+                StockHomeScreen._date(movement.date),
+                if (movement.expiryDate != null)
+                  'Péremption : ${StockHomeScreen._date(movement.expiryDate!)}',
+                if (movement.notes.isNotEmpty) movement.notes,
+              ];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: Icon(
+                    movement.type == 'entry'
+                        ? Icons.south_west
+                        : Icons.north_east,
+                    color: movement.type == 'entry'
+                        ? GreenovaColors.leaf
+                        : GreenovaColors.terracotta,
+                  ),
+                  title: Text(product?.name ?? 'Produit'),
+                  subtitle: Text(details.join(' · ')),
+                  trailing: Text(
+                    '${movement.type == 'entry' ? '+' : '−'}$amount ${product?.unit ?? ''}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 70),
+          ]);
+        },
+      );
+}
+
+class _MovementReason {
+  static String label(String reason) =>
+      {
+        'purchase': 'Achat',
+        'delivery': 'Réception',
+        'usage': 'Utilisation',
+        'waste': 'Perte',
+        'adjustment': 'Ajustement',
+      }[reason] ??
+      reason;
 }

@@ -21,6 +21,40 @@ class StockProvider extends ChangeNotifier {
       .where((p) => p.minStockLevel > 0 && quantity(p.id) <= p.minStockLevel)
       .toList();
 
+  /// Estimates which incoming batches remain by consuming older entries first.
+  Map<String, double> get remainingByEntry {
+    final result = <String, double>{};
+    for (final product in _products) {
+      final entries = _movements
+          .where((m) => m.productId == product.id && m.type == 'entry')
+          .toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
+      var exits = _movements
+          .where((m) => m.productId == product.id && m.type == 'exit')
+          .fold<double>(0, (total, m) => total + m.quantity);
+      for (final entry in entries) {
+        result[entry.id] =
+            (entry.quantity - exits).clamp(0, entry.quantity).toDouble();
+        exits = (exits - entry.quantity).clamp(0, double.infinity).toDouble();
+      }
+    }
+    return result;
+  }
+
+  List<StockMovement> get expiringEntries => _movements.where((m) {
+        if (m.type != 'entry' || m.expiryDate == null) return false;
+        final days = m.expiryDate!.difference(DateTime.now()).inDays;
+        return (remainingByEntry[m.id] ?? 0) > 0 && days >= 0 && days <= 30;
+      }).toList();
+
+  List<StockMovement> get expiredEntries => _movements
+      .where((m) =>
+          m.type == 'entry' &&
+          m.expiryDate != null &&
+          m.expiryDate!.isBefore(DateTime.now()) &&
+          (remainingByEntry[m.id] ?? 0) > 0)
+      .toList();
+
   Future<void> load() async {
     final s = await _repository.load();
     _products = s.products;
@@ -51,6 +85,8 @@ class StockProvider extends ChangeNotifier {
       required String type,
       required double amount,
       required String reason,
+      DateTime? date,
+      DateTime? expiryDate,
       String notes = '',
       String? plotId,
       String? cropId}) async {
@@ -64,8 +100,9 @@ class StockProvider extends ChangeNotifier {
           productId: productId,
           type: type,
           quantity: amount,
-          date: now,
+          date: date ?? now,
           reason: reason,
+          expiryDate: type == 'entry' ? expiryDate : null,
           plotId: plotId,
           cropId: cropId,
           notes: notes,
