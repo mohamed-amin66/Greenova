@@ -148,104 +148,119 @@ class StockHomeScreen extends StatelessWidget {
         TextEditingController(text: '${product?.minStockLevel ?? 0}');
     final supplier = TextEditingController(text: product?.supplier);
     var category = product?.category ?? 'seeds';
+    ModalRoute<dynamic>? dialogRoute;
     await showDialog(
         context: context,
-        builder: (ctx) => StatefulBuilder(
-            builder: (ctx, set) => AlertDialog(
-                  title: Text(product == null
-                      ? 'Nouveau produit'
-                      : 'Modifier le produit'),
-                  content: Form(
-                      key: form,
-                      child: SingleChildScrollView(
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                        TextFormField(
-                            controller: name,
-                            autofocus: true,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                                labelText: 'Nom du produit'),
-                            validator: (v) => v == null || v.trim().isEmpty
-                                ? 'Indiquez un nom'
-                                : null),
-                        DropdownButtonFormField<String>(
-                            value: category,
-                            decoration:
-                                const InputDecoration(labelText: 'Catégorie'),
-                            items: const [
-                              DropdownMenuItem(
-                                  value: 'seeds', child: Text('Semences')),
-                              DropdownMenuItem(
-                                  value: 'fertilizer', child: Text('Engrais')),
-                              DropdownMenuItem(
-                                  value: 'treatment',
-                                  child: Text('Traitement')),
-                              DropdownMenuItem(
-                                  value: 'other', child: Text('Autre'))
-                            ],
-                            onChanged: (v) => set(() => category = v!)),
-                        TextFormField(
-                            controller: description,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                                labelText: 'Description (facultatif)')),
-                        TextFormField(
-                            controller: unit,
-                            textCapitalization: TextCapitalization.none,
-                            decoration: const InputDecoration(
-                                labelText: 'Unité', hintText: 'kg, L, sacs…'),
-                            validator: (v) => v == null || v.trim().isEmpty
-                                ? 'Indiquez une unité'
-                                : null),
-                        TextFormField(
-                            controller: threshold,
-                            keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            decoration: const InputDecoration(
-                                labelText: 'Alerte stock bas à',
-                                helperText:
-                                    'Laissez 0 pour désactiver cette alerte'),
-                            validator: (v) {
-                              final n = double.tryParse(
-                                  (v ?? '').replaceAll(',', '.'));
-                              return n == null || n < 0
-                                  ? 'Saisissez un nombre égal ou supérieur à 0'
-                                  : null;
-                            }),
-                        TextFormField(
-                            controller: supplier,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                                labelText: 'Fournisseur (facultatif)')),
-                      ]))),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Annuler')),
-                    FilledButton(
-                        onPressed: () async {
-                          if (!form.currentState!.validate()) return;
-                          final now = DateTime.now();
-                          final p = Product(
-                              id: product?.id ?? Product.empty().id,
-                              name: name.text.trim(),
-                              category: category,
-                              description: description.text.trim(),
-                              unit: unit.text.trim(),
-                              supplier: supplier.text.trim().isEmpty
-                                  ? null
-                                  : supplier.text.trim(),
-                              minStockLevel: double.parse(
-                                  threshold.text.replaceAll(',', '.')),
-                              createdAt: product?.createdAt ?? now,
-                              updatedAt: now);
-                          await ctx.read<StockProvider>().saveProduct(p);
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        },
-                        child: const Text('Enregistrer'))
-                  ],
-                )));
+        builder: (ctx) {
+          dialogRoute = ModalRoute.of(ctx);
+          return StatefulBuilder(
+              builder: (ctx, set) => AlertDialog(
+                    title: Text(product == null
+                        ? 'Nouveau produit'
+                        : 'Modifier le produit'),
+                    content: Form(
+                        key: form,
+                        child: SingleChildScrollView(
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                              TextFormField(
+                                  controller: name,
+                                  autofocus: true,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Nom du produit'),
+                                  validator: (v) =>
+                                      v == null || v.trim().isEmpty
+                                          ? 'Indiquez un nom'
+                                          : null),
+                              DropdownButtonFormField<String>(
+                                  value: category,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Catégorie'),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 'seeds',
+                                        child: Text('Semences')),
+                                    DropdownMenuItem(
+                                        value: 'fertilizer',
+                                        child: Text('Engrais')),
+                                    DropdownMenuItem(
+                                        value: 'treatment',
+                                        child: Text('Traitement')),
+                                    DropdownMenuItem(
+                                        value: 'other', child: Text('Autre'))
+                                  ],
+                                  onChanged: (v) => set(() => category = v!)),
+                              TextFormField(
+                                  controller: description,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Description (facultatif)')),
+                              TextFormField(
+                                  controller: unit,
+                                  textCapitalization: TextCapitalization.none,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Unité',
+                                      hintText: 'kg, L, sacs…'),
+                                  validator: (v) =>
+                                      v == null || v.trim().isEmpty
+                                          ? 'Indiquez une unité'
+                                          : null),
+                              TextFormField(
+                                  controller: threshold,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  decoration: const InputDecoration(
+                                      labelText: 'Alerte stock bas à',
+                                      helperText:
+                                          'Laissez 0 pour désactiver cette alerte'),
+                                  validator: (v) {
+                                    final n = double.tryParse(
+                                        (v ?? '').replaceAll(',', '.'));
+                                    return n == null || n < 0
+                                        ? 'Saisissez un nombre égal ou supérieur à 0'
+                                        : null;
+                                  }),
+                              TextFormField(
+                                  controller: supplier,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Fournisseur (facultatif)')),
+                            ]))),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Annuler')),
+                      FilledButton(
+                          onPressed: () async {
+                            if (!form.currentState!.validate()) return;
+                            final now = DateTime.now();
+                            final p = Product(
+                                id: product?.id ?? Product.empty().id,
+                                name: name.text.trim(),
+                                category: category,
+                                description: description.text.trim(),
+                                unit: unit.text.trim(),
+                                supplier: supplier.text.trim().isEmpty
+                                    ? null
+                                    : supplier.text.trim(),
+                                minStockLevel: double.parse(
+                                    threshold.text.replaceAll(',', '.')),
+                                createdAt: product?.createdAt ?? now,
+                                updatedAt: now);
+                            await ctx.read<StockProvider>().saveProduct(p);
+                            if (ctx.mounted) Navigator.pop(ctx);
+                          },
+                          child: const Text('Enregistrer'))
+                    ],
+                  ));
+        });
+    await dialogRoute?.completed;
     name.dispose();
     unit.dispose();
     threshold.dispose();
@@ -274,206 +289,219 @@ class StockHomeScreen extends StatelessWidget {
     final amount = TextEditingController();
     final notes = TextEditingController();
     final key = GlobalKey<FormState>();
+    ModalRoute<dynamic>? dialogRoute;
     await showDialog(
         context: context,
-        builder: (ctx) => StatefulBuilder(
-            builder: (ctx, set) => AlertDialog(
-                    title: const Text('Mouvement de stock'),
-                    content: Form(
-                        key: key,
-                        child: SingleChildScrollView(
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                            DropdownButtonFormField(
-                                value: selected,
-                                decoration:
-                                    const InputDecoration(labelText: 'Produit'),
-                                items: p.products
-                                    .map((x) => DropdownMenuItem(
-                                        value: x.id, child: Text(x.name)))
-                                    .toList(),
-                                onChanged: (v) => set(() => selected = v!)),
-                            const SizedBox(height: 8),
-                            DropdownButtonFormField<String?>(
-                                value: selectedPlotId,
-                                decoration: const InputDecoration(
-                                    labelText: 'Parcelle (facultatif)',
-                                    prefixIcon: Icon(Icons.terrain_outlined)),
-                                items: [
-                                  const DropdownMenuItem<String?>(
-                                      value: null,
-                                      child: Text('Aucune parcelle')),
-                                  ...plots.map((plot) =>
-                                      DropdownMenuItem<String?>(
-                                          value: plot.id,
-                                          child: Text(plot.name))),
-                                ],
-                                onChanged: (value) =>
-                                    set(() => selectedPlotId = value)),
-                            if (selectedPlotId != null)
-                              Builder(builder: (context) {
-                                final selectedPlot = plots.firstWhere(
-                                    (plot) => plot.id == selectedPlotId);
-                                if (selectedPlot.cropId.isEmpty) {
-                                  return const Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Padding(
-                                          padding: EdgeInsets.only(top: 4),
-                                          child: Text(
-                                              'Aucune culture liée à cette parcelle',
-                                              style: TextStyle(
-                                                  color:
-                                                      GreenovaColors.inkMuted,
-                                                  fontSize: 12))));
-                                }
-                                return const Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Padding(
-                                        padding: EdgeInsets.only(top: 4),
-                                        child: Text(
-                                            'La culture associée sera enregistrée avec le mouvement.',
-                                            style: TextStyle(
-                                                color: GreenovaColors.inkMuted,
-                                                fontSize: 12))));
-                              }),
-                            SegmentedButton<String>(
-                                segments: const [
-                                  ButtonSegment(
-                                      value: 'entry',
-                                      label: Text('Entrée'),
-                                      icon: Icon(Icons.add)),
-                                  ButtonSegment(
-                                      value: 'exit',
-                                      label: Text('Sortie'),
-                                      icon: Icon(Icons.remove))
-                                ],
-                                selected: {
-                                  type
-                                },
-                                onSelectionChanged: (v) => set(() {
-                                      type = v.first;
-                                      reason = type == 'entry'
-                                          ? 'purchase'
-                                          : 'usage';
-                                    })),
-                            TextFormField(
-                                controller: amount,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: InputDecoration(
-                                    labelText:
-                                        'Quantité (${p.products.firstWhere((x) => x.id == selected).unit})'),
-                                validator: (v) => (double.tryParse((v ?? '')
-                                                .replaceAll(',', '.')) ??
-                                            0) <=
-                                        0
-                                    ? 'Quantité invalide'
-                                    : null),
-                            DropdownButtonFormField<String>(
-                                value: reason,
-                                decoration:
-                                    const InputDecoration(labelText: 'Motif'),
-                                items: (type == 'entry'
-                                        ? const [
-                                            'purchase',
-                                            'delivery',
-                                            'adjustment'
-                                          ]
-                                        : const [
-                                            'usage',
-                                            'waste',
-                                            'adjustment'
-                                          ])
-                                    .map((r) => DropdownMenuItem(
-                                        value: r, child: Text(_reason(r))))
-                                    .toList(),
-                                onChanged: (v) => set(() => reason = v!)),
-                            ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading:
-                                    const Icon(Icons.calendar_today_outlined),
-                                title: const Text('Date du mouvement'),
-                                subtitle: Text(_date(movementDate)),
-                                onTap: () async {
-                                  final value = await showDatePicker(
-                                      context: ctx,
-                                      initialDate: movementDate,
-                                      firstDate: DateTime(2000),
-                                      lastDate: DateTime.now());
-                                  if (value != null)
-                                    set(() => movementDate = value);
-                                }),
-                            if (type == 'entry')
-                              ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                      Icons.event_available_outlined),
-                                  title: const Text(
-                                      'Date de péremption (facultatif)'),
-                                  subtitle: Text(expiryDate == null
-                                      ? 'Aucune date indiquée'
-                                      : _date(expiryDate!)),
-                                  trailing: expiryDate == null
+        builder: (ctx) {
+          dialogRoute = ModalRoute.of(ctx);
+          return StatefulBuilder(
+              builder: (ctx, set) => AlertDialog(
+                      title: const Text('Mouvement de stock'),
+                      content: Form(
+                          key: key,
+                          child: SingleChildScrollView(
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  DropdownButtonFormField(
+                                      value: selected,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Produit'),
+                                      items: p.products
+                                          .map((x) => DropdownMenuItem(
+                                              value: x.id, child: Text(x.name)))
+                                          .toList(),
+                                      onChanged: (v) =>
+                                          set(() => selected = v!)),
+                                  const SizedBox(height: 8),
+                                  DropdownButtonFormField<String?>(
+                                      value: selectedPlotId,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Parcelle (facultatif)',
+                                          prefixIcon:
+                                              Icon(Icons.terrain_outlined)),
+                                      items: [
+                                        const DropdownMenuItem<String?>(
+                                            value: null,
+                                            child: Text('Aucune parcelle')),
+                                        ...plots.map((plot) =>
+                                            DropdownMenuItem<String?>(
+                                                value: plot.id,
+                                                child: Text(plot.name))),
+                                      ],
+                                      onChanged: (value) =>
+                                          set(() => selectedPlotId = value)),
+                                  if (selectedPlotId != null)
+                                    Builder(builder: (context) {
+                                      final selectedPlot = plots.firstWhere(
+                                          (plot) => plot.id == selectedPlotId);
+                                      if (selectedPlot.cropId.isEmpty) {
+                                        return const Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Padding(
+                                                padding:
+                                                    EdgeInsets.only(top: 4),
+                                                child: Text(
+                                                    'Aucune culture liée à cette parcelle',
+                                                    style: TextStyle(
+                                                        color: GreenovaColors
+                                                            .inkMuted,
+                                                        fontSize: 12))));
+                                      }
+                                      return const Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Padding(
+                                              padding: EdgeInsets.only(top: 4),
+                                              child: Text(
+                                                  'La culture associée sera enregistrée avec le mouvement.',
+                                                  style: TextStyle(
+                                                      color: GreenovaColors
+                                                          .inkMuted,
+                                                      fontSize: 12))));
+                                    }),
+                                  SegmentedButton<String>(
+                                      segments: const [
+                                        ButtonSegment(
+                                            value: 'entry',
+                                            label: Text('Entrée'),
+                                            icon: Icon(Icons.add)),
+                                        ButtonSegment(
+                                            value: 'exit',
+                                            label: Text('Sortie'),
+                                            icon: Icon(Icons.remove))
+                                      ],
+                                      selected: {
+                                        type
+                                      },
+                                      onSelectionChanged: (v) => set(() {
+                                            type = v.first;
+                                            reason = type == 'entry'
+                                                ? 'purchase'
+                                                : 'usage';
+                                          })),
+                                  TextFormField(
+                                      controller: amount,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                              decimal: true),
+                                      decoration: InputDecoration(
+                                          labelText:
+                                              'Quantité (${p.products.firstWhere((x) => x.id == selected).unit})'),
+                                      validator: (v) => (double.tryParse((v ??
+                                                          '')
+                                                      .replaceAll(',', '.')) ??
+                                                  0) <=
+                                              0
+                                          ? 'Quantité invalide'
+                                          : null),
+                                  DropdownButtonFormField<String>(
+                                      value: reason,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Motif'),
+                                      items: (type == 'entry'
+                                              ? const [
+                                                  'purchase',
+                                                  'delivery',
+                                                  'adjustment'
+                                                ]
+                                              : const [
+                                                  'usage',
+                                                  'waste',
+                                                  'adjustment'
+                                                ])
+                                          .map((r) => DropdownMenuItem(
+                                              value: r,
+                                              child: Text(_reason(r))))
+                                          .toList(),
+                                      onChanged: (v) => set(() => reason = v!)),
+                                  ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: const Icon(
+                                          Icons.calendar_today_outlined),
+                                      title: const Text('Date du mouvement'),
+                                      subtitle: Text(_date(movementDate)),
+                                      onTap: () async {
+                                        final value = await showDatePicker(
+                                            context: ctx,
+                                            initialDate: movementDate,
+                                            firstDate: DateTime(2000),
+                                            lastDate: DateTime.now());
+                                        if (value != null)
+                                          set(() => movementDate = value);
+                                      }),
+                                  if (type == 'entry')
+                                    ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: const Icon(
+                                            Icons.event_available_outlined),
+                                        title: const Text(
+                                            'Date de péremption (facultatif)'),
+                                        subtitle: Text(expiryDate == null
+                                            ? 'Aucune date indiquée'
+                                            : _date(expiryDate!)),
+                                        trailing: expiryDate == null
+                                            ? null
+                                            : IconButton(
+                                                tooltip: 'Effacer la date',
+                                                onPressed: () => set(
+                                                    () => expiryDate = null),
+                                                icon: const Icon(Icons.close)),
+                                        onTap: () async {
+                                          final value = await showDatePicker(
+                                              context: ctx,
+                                              initialDate:
+                                                  expiryDate ?? DateTime.now(),
+                                              firstDate: DateTime(2000),
+                                              lastDate: DateTime(2100));
+                                          if (value != null)
+                                            set(() => expiryDate = value);
+                                        }),
+                                  TextField(
+                                      controller: notes,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Note (facultatif)'))
+                                ]),
+                          )),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Annuler')),
+                        FilledButton(
+                            onPressed: () async {
+                              if (!key.currentState!.validate()) return;
+                              final linkedCropId = selectedPlotId == null
+                                  ? null
+                                  : plots
+                                      .firstWhere(
+                                          (plot) => plot.id == selectedPlotId)
+                                      .cropId;
+                              final ok = await p.addMovement(
+                                  productId: selected,
+                                  type: type,
+                                  amount: double.parse(
+                                      amount.text.replaceAll(',', '.')),
+                                  reason: reason,
+                                  date: movementDate,
+                                  expiryDate: expiryDate,
+                                  plotId: selectedPlotId,
+                                  cropId: linkedCropId == null ||
+                                          linkedCropId.isEmpty
                                       ? null
-                                      : IconButton(
-                                          tooltip: 'Effacer la date',
-                                          onPressed: () =>
-                                              set(() => expiryDate = null),
-                                          icon: const Icon(Icons.close)),
-                                  onTap: () async {
-                                    final value = await showDatePicker(
-                                        context: ctx,
-                                        initialDate:
-                                            expiryDate ?? DateTime.now(),
-                                        firstDate: DateTime(2000),
-                                        lastDate: DateTime(2100));
-                                    if (value != null)
-                                      set(() => expiryDate = value);
-                                  }),
-                            TextField(
-                                controller: notes,
-                                decoration: const InputDecoration(
-                                    labelText: 'Note (facultatif)'))
-                          ]),
-                        )),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Annuler')),
-                      FilledButton(
-                          onPressed: () async {
-                            if (!key.currentState!.validate()) return;
-                            final linkedCropId = selectedPlotId == null
-                                ? null
-                                : plots
-                                    .firstWhere(
-                                        (plot) => plot.id == selectedPlotId)
-                                    .cropId;
-                            final ok = await p.addMovement(
-                                productId: selected,
-                                type: type,
-                                amount: double.parse(
-                                    amount.text.replaceAll(',', '.')),
-                                reason: reason,
-                                date: movementDate,
-                                expiryDate: expiryDate,
-                                plotId: selectedPlotId,
-                                cropId:
-                                    linkedCropId == null || linkedCropId.isEmpty
-                                        ? null
-                                        : linkedCropId,
-                                notes: notes.text.trim());
-                            if (!ok) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
-                                  content: Text(
-                                      'La sortie dépasse la quantité disponible.')));
-                              return;
-                            }
-                            if (ctx.mounted) Navigator.pop(ctx);
-                          },
-                          child: const Text('Enregistrer'))
-                    ])));
+                                      : linkedCropId,
+                                  notes: notes.text.trim());
+                              if (!ok) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'La sortie dépasse la quantité disponible.')));
+                                return;
+                              }
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            },
+                            child: const Text('Enregistrer'))
+                      ]));
+        });
+    await dialogRoute?.completed;
     amount.dispose();
     notes.dispose();
   }
