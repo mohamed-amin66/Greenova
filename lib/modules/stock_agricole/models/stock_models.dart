@@ -78,6 +78,9 @@ class Product {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'category': category, 'description': description, 'unit': unit, 'qrCode': qrCode, 'supplier': supplier, 'batchNumber': batchNumber, 'purchaseDate': purchaseDate?.toIso8601String(), 'expiryDate': expiryDate?.toIso8601String(), 'minStockLevel': minStockLevel, 'createdAt': createdAt.toIso8601String(), 'updatedAt': updatedAt.toIso8601String()};
+  factory Product.fromMap(Map<String, dynamic> m) => Product(id: m['id'] as String, name: m['name'] as String? ?? '', category: m['category'] as String? ?? 'other', description: m['description'] as String? ?? '', unit: m['unit'] as String? ?? 'kg', qrCode: m['qrCode'] as String?, supplier: m['supplier'] as String?, batchNumber: m['batchNumber'] as String?, purchaseDate: m['purchaseDate'] == null ? null : DateTime.tryParse(m['purchaseDate'] as String), expiryDate: m['expiryDate'] == null ? null : DateTime.tryParse(m['expiryDate'] as String), minStockLevel: (m['minStockLevel'] as num?)?.toDouble() ?? 0, createdAt: DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now(), updatedAt: DateTime.tryParse(m['updatedAt'] as String? ?? '') ?? DateTime.now());
 }
 
 class StockMovement {
@@ -106,6 +109,9 @@ class StockMovement {
     this.photoPath,
     required this.createdAt,
   });
+
+  Map<String, dynamic> toMap() => {'id': id, 'productId': productId, 'type': type, 'quantity': quantity, 'date': date.toIso8601String(), 'reason': reason, 'plotId': plotId, 'cropId': cropId, 'notes': notes, 'photoPath': photoPath, 'createdAt': createdAt.toIso8601String()};
+  factory StockMovement.fromMap(Map<String, dynamic> m) => StockMovement(id: m['id'] as String, productId: m['productId'] as String, type: m['type'] as String? ?? 'entry', quantity: (m['quantity'] as num?)?.toDouble() ?? 0, date: DateTime.tryParse(m['date'] as String? ?? '') ?? DateTime.now(), reason: m['reason'] as String? ?? 'adjustment', plotId: m['plotId'] as String?, cropId: m['cropId'] as String?, notes: m['notes'] as String? ?? '', photoPath: m['photoPath'] as String?, createdAt: DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now());
 
   factory StockMovement.empty() {
     return StockMovement(

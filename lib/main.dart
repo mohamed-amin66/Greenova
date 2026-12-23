@@ -19,6 +19,9 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
+import 'modules/stock_agricole/providers/stock_provider.dart';
+import 'modules/stock_agricole/repositories/stock_repository.dart';
+import 'modules/stock_agricole/screens/stock_home_screen.dart';
 import 'shared/widgets/field_art.dart';
 
 void main() async {
@@ -37,6 +40,7 @@ void main() async {
     repository: IrrigationRepository(LocalJsonStore.platform()),
     reminders: LocalNotificationReminders(),
   );
+  final stockProvider = StockProvider(StockRepository(LocalJsonStore.platform()));
 
   runApp(
     MultiProvider(
@@ -44,6 +48,7 @@ void main() async {
         ChangeNotifierProvider.value(value: farmerProvider),
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: irrigationProvider),
+        ChangeNotifierProvider.value(value: stockProvider),
         Provider<LocationService>.value(value: GeolocatorLocationService()),
       ],
       child: const GreenovaApp(),
@@ -55,6 +60,7 @@ void main() async {
     farmerProvider.load(),
     authProvider.load(),
     irrigationProvider.load(),
+    stockProvider.load(),
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
 }
@@ -312,6 +318,10 @@ class _MainLayoutState extends State<MainLayout> {
 
 /// Ouvre un outil (les modules 1, 2, 4 et 5 sont en cours de développement).
 void openModule(BuildContext context, FarmModule module) {
+  if (module.number == 5) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StockHomeScreen()));
+    return;
+  }
   if (module.number == 6) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IrrigationHomeScreen()));
     return;
