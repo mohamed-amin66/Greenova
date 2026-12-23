@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
 import '../models/stock_models.dart';
 import '../providers/stock_provider.dart';
 
@@ -258,7 +259,14 @@ class StockHomeScreen extends StatelessWidget {
           const SnackBar(content: Text('Ajoutez d’abord un produit.')));
       return;
     }
+    final plotProvider = context.read<PlotProvider>();
+    if (plotProvider.plots.isEmpty) {
+      await plotProvider.loadAllPlots();
+      if (!context.mounted) return;
+    }
+    final plots = List.of(plotProvider.plots);
     var selected = p.products.first.id;
+    String? selectedPlotId;
     var type = 'entry';
     var reason = 'purchase';
     var movementDate = DateTime.now();
@@ -285,6 +293,49 @@ class StockHomeScreen extends StatelessWidget {
                                         value: x.id, child: Text(x.name)))
                                     .toList(),
                                 onChanged: (v) => set(() => selected = v!)),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<String?>(
+                                value: selectedPlotId,
+                                decoration: const InputDecoration(
+                                    labelText: 'Parcelle (facultatif)',
+                                    prefixIcon: Icon(Icons.terrain_outlined)),
+                                items: [
+                                  const DropdownMenuItem<String?>(
+                                      value: null,
+                                      child: Text('Aucune parcelle')),
+                                  ...plots.map((plot) =>
+                                      DropdownMenuItem<String?>(
+                                          value: plot.id,
+                                          child: Text(plot.name))),
+                                ],
+                                onChanged: (value) =>
+                                    set(() => selectedPlotId = value)),
+                            if (selectedPlotId != null)
+                              Builder(builder: (context) {
+                                final selectedPlot = plots.firstWhere(
+                                    (plot) => plot.id == selectedPlotId);
+                                if (selectedPlot.cropId.isEmpty) {
+                                  return const Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Padding(
+                                          padding: EdgeInsets.only(top: 4),
+                                          child: Text(
+                                              'Aucune culture liée à cette parcelle',
+                                              style: TextStyle(
+                                                  color:
+                                                      GreenovaColors.inkMuted,
+                                                  fontSize: 12))));
+                                }
+                                return const Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Padding(
+                                        padding: EdgeInsets.only(top: 4),
+                                        child: Text(
+                                            'La culture associée sera enregistrée avec le mouvement.',
+                                            style: TextStyle(
+                                                color: GreenovaColors.inkMuted,
+                                                fontSize: 12))));
+                              }),
                             SegmentedButton<String>(
                                 segments: const [
                                   ButtonSegment(
@@ -393,6 +444,12 @@ class StockHomeScreen extends StatelessWidget {
                       FilledButton(
                           onPressed: () async {
                             if (!key.currentState!.validate()) return;
+                            final linkedCropId = selectedPlotId == null
+                                ? null
+                                : plots
+                                    .firstWhere(
+                                        (plot) => plot.id == selectedPlotId)
+                                    .cropId;
                             final ok = await p.addMovement(
                                 productId: selected,
                                 type: type,
@@ -401,6 +458,11 @@ class StockHomeScreen extends StatelessWidget {
                                 reason: reason,
                                 date: movementDate,
                                 expiryDate: expiryDate,
+                                plotId: selectedPlotId,
+                                cropId:
+                                    linkedCropId == null || linkedCropId.isEmpty
+                                        ? null
+                                        : linkedCropId,
                                 notes: notes.text.trim());
                             if (!ok) {
                               ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
@@ -486,94 +548,101 @@ class _MovementHistoryState extends State<_MovementHistory> {
   String _kind = 'all';
 
   @override
-  Widget build(BuildContext context) => Consumer<StockProvider>(
-        builder: (context, provider, _) {
-          final products = provider.products;
-          if (_productId != null &&
-              !products.any((product) => product.id == _productId)) {
-            _productId = null;
-          }
-          final movements = provider.movements.where((movement) {
-            final productMatches =
-                _productId == null || movement.productId == _productId;
-            final typeMatches = _kind == 'all' || movement.type == _kind;
-            return productMatches && typeMatches;
-          }).toList()
-            ..sort((a, b) => b.date.compareTo(a.date));
+  Widget build(BuildContext context) {
+    final knownPlots = context.watch<PlotProvider>().plots;
+    return Consumer<StockProvider>(
+      builder: (context, provider, _) {
+        final products = provider.products;
+        if (_productId != null &&
+            !products.any((product) => product.id == _productId)) {
+          _productId = null;
+        }
+        final movements = provider.movements.where((movement) {
+          final productMatches =
+              _productId == null || movement.productId == _productId;
+          final typeMatches = _kind == 'all' || movement.type == _kind;
+          return productMatches && typeMatches;
+        }).toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
 
-          return ListView(padding: const EdgeInsets.all(16), children: [
-            DropdownButtonFormField<String?>(
-              value: _productId,
-              decoration: const InputDecoration(
-                  labelText: 'Filtrer par produit',
-                  prefixIcon: Icon(Icons.inventory_2_outlined)),
-              items: [
-                const DropdownMenuItem<String?>(
-                    value: null, child: Text('Tous les produits')),
-                ...products.map((product) => DropdownMenuItem<String?>(
-                    value: product.id, child: Text(product.name))),
-              ],
-              onChanged: (value) => setState(() => _productId = value),
-            ),
-            const SizedBox(height: 10),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'all', label: Text('Tout')),
-                ButtonSegment(value: 'entry', label: Text('Entrées')),
-                ButtonSegment(value: 'exit', label: Text('Sorties')),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (value) =>
-                  setState(() => _kind = value.first),
-            ),
-            const SizedBox(height: 14),
-            if (movements.isEmpty)
-              Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    provider.movements.isEmpty
-                        ? 'Les entrées et sorties de stock apparaîtront ici.'
-                        : 'Aucun mouvement ne correspond à ces filtres.',
-                    textAlign: TextAlign.center,
-                  )),
-            ...movements.map((movement) {
-              final product = products
-                  .where((item) => item.id == movement.productId)
-                  .firstOrNull;
-              final amount = movement.quantity % 1 == 0
-                  ? movement.quantity.toStringAsFixed(0)
-                  : movement.quantity.toStringAsFixed(2);
-              final details = [
-                _MovementReason.label(movement.reason),
-                StockHomeScreen._date(movement.date),
-                if (movement.expiryDate != null)
-                  'Péremption : ${StockHomeScreen._date(movement.expiryDate!)}',
-                if (movement.notes.isNotEmpty) movement.notes,
-              ];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: Icon(
-                    movement.type == 'entry'
-                        ? Icons.south_west
-                        : Icons.north_east,
-                    color: movement.type == 'entry'
-                        ? GreenovaColors.leaf
-                        : GreenovaColors.terracotta,
-                  ),
-                  title: Text(product?.name ?? 'Produit'),
-                  subtitle: Text(details.join(' · ')),
-                  trailing: Text(
-                    '${movement.type == 'entry' ? '+' : '−'}$amount ${product?.unit ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          DropdownButtonFormField<String?>(
+            value: _productId,
+            decoration: const InputDecoration(
+                labelText: 'Filtrer par produit',
+                prefixIcon: Icon(Icons.inventory_2_outlined)),
+            items: [
+              const DropdownMenuItem<String?>(
+                  value: null, child: Text('Tous les produits')),
+              ...products.map((product) => DropdownMenuItem<String?>(
+                  value: product.id, child: Text(product.name))),
+            ],
+            onChanged: (value) => setState(() => _productId = value),
+          ),
+          const SizedBox(height: 10),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'all', label: Text('Tout')),
+              ButtonSegment(value: 'entry', label: Text('Entrées')),
+              ButtonSegment(value: 'exit', label: Text('Sorties')),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (value) => setState(() => _kind = value.first),
+          ),
+          const SizedBox(height: 14),
+          if (movements.isEmpty)
+            Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  provider.movements.isEmpty
+                      ? 'Les entrées et sorties de stock apparaîtront ici.'
+                      : 'Aucun mouvement ne correspond à ces filtres.',
+                  textAlign: TextAlign.center,
+                )),
+          ...movements.map((movement) {
+            final product = products
+                .where((item) => item.id == movement.productId)
+                .firstOrNull;
+            final plot = knownPlots
+                .where((item) => item.id == movement.plotId)
+                .firstOrNull;
+            final amount = movement.quantity % 1 == 0
+                ? movement.quantity.toStringAsFixed(0)
+                : movement.quantity.toStringAsFixed(2);
+            final details = [
+              _MovementReason.label(movement.reason),
+              StockHomeScreen._date(movement.date),
+              if (movement.expiryDate != null)
+                'Péremption : ${StockHomeScreen._date(movement.expiryDate!)}',
+              if (movement.plotId != null)
+                'Parcelle : ${plot?.name ?? 'introuvable'}',
+              if (movement.notes.isNotEmpty) movement.notes,
+            ];
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: Icon(
+                  movement.type == 'entry'
+                      ? Icons.south_west
+                      : Icons.north_east,
+                  color: movement.type == 'entry'
+                      ? GreenovaColors.leaf
+                      : GreenovaColors.terracotta,
                 ),
-              );
-            }),
-            const SizedBox(height: 70),
-          ]);
-        },
-      );
+                title: Text(product?.name ?? 'Produit'),
+                subtitle: Text(details.join(' · ')),
+                trailing: Text(
+                  '${movement.type == 'entry' ? '+' : '−'}$amount ${product?.unit ?? ''}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 70),
+        ]);
+      },
+    );
+  }
 }
 
 class _MovementReason {
