@@ -31,11 +31,9 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
-
-// Module 2: Parcelles et caractéristiques du terrain
-import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
-import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
-import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
+import 'modules/stock_agricole/providers/stock_provider.dart';
+import 'modules/stock_agricole/repositories/stock_repository.dart';
+import 'modules/stock_agricole/screens/stock_home_screen.dart';
 
 // Module 4: Récoltes et rentabilité
 import 'modules/recoltes_et_rentabilite/providers/harvest_provider.dart';
@@ -60,6 +58,8 @@ void main() async {
     repository: IrrigationRepository(LocalJsonStore.platform()),
     reminders: LocalNotificationReminders(),
   );
+  final stockProvider =
+      StockProvider(StockRepository(LocalJsonStore.platform()));
 
   final appDatabase = AppDatabase.local();
 
@@ -86,6 +86,7 @@ void main() async {
         ChangeNotifierProvider.value(value: farmerProvider),
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: irrigationProvider),
+        ChangeNotifierProvider.value(value: stockProvider),
         Provider<LocationService>.value(value: GeolocatorLocationService()),
 
         // Module 2 providers
@@ -104,6 +105,7 @@ void main() async {
     farmerProvider.load(),
     authProvider.load(),
     irrigationProvider.load(),
+    stockProvider.load(),
     harvestProvider.load(),
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
@@ -471,6 +473,14 @@ void openModule(BuildContext context, FarmModule module) {
     return;
   }
 
+  // Module 5 : Stock agricole
+  if (module.number == 5) {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const StockHomeScreen()));
+    return;
+  }
+
+  // Module 2 : Parcelles et caractéristiques du terrain
   if (module.number == 2) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const PlotListScreen()),

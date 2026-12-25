@@ -10,9 +10,6 @@ class Product {
   final String unit; // kg, litres, etc.
   final String? qrCode;
   final String? supplier;
-  final String? batchNumber;
-  final DateTime? purchaseDate;
-  final DateTime? expiryDate;
   final double minStockLevel;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -25,9 +22,6 @@ class Product {
     required this.unit,
     this.qrCode,
     this.supplier,
-    this.batchNumber,
-    this.purchaseDate,
-    this.expiryDate,
     required this.minStockLevel,
     required this.createdAt,
     required this.updatedAt,
@@ -55,9 +49,6 @@ class Product {
     String? unit,
     String? qrCode,
     String? supplier,
-    String? batchNumber,
-    DateTime? purchaseDate,
-    DateTime? expiryDate,
     double? minStockLevel,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -70,14 +61,37 @@ class Product {
       unit: unit ?? this.unit,
       qrCode: qrCode ?? this.qrCode,
       supplier: supplier ?? this.supplier,
-      batchNumber: batchNumber ?? this.batchNumber,
-      purchaseDate: purchaseDate ?? this.purchaseDate,
-      expiryDate: expiryDate ?? this.expiryDate,
       minStockLevel: minStockLevel ?? this.minStockLevel,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'category': category,
+        'description': description,
+        'unit': unit,
+        'qrCode': qrCode,
+        'supplier': supplier,
+        'minStockLevel': minStockLevel,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String()
+      };
+  factory Product.fromMap(Map<String, dynamic> m) => Product(
+      id: m['id'] as String,
+      name: m['name'] as String? ?? '',
+      category: m['category'] as String? ?? 'other',
+      description: m['description'] as String? ?? '',
+      unit: m['unit'] as String? ?? 'kg',
+      qrCode: m['qrCode'] as String?,
+      supplier: m['supplier'] as String?,
+      minStockLevel: (m['minStockLevel'] as num?)?.toDouble() ?? 0,
+      createdAt:
+          DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now(),
+      updatedAt:
+          DateTime.tryParse(m['updatedAt'] as String? ?? '') ?? DateTime.now());
 }
 
 class StockMovement {
@@ -87,6 +101,7 @@ class StockMovement {
   final double quantity;
   final DateTime date;
   final String reason; // purchase, usage, waste, adjustment
+  final DateTime? expiryDate;
   final String? plotId;
   final String? cropId;
   final String notes;
@@ -100,12 +115,44 @@ class StockMovement {
     required this.quantity,
     required this.date,
     required this.reason,
+    this.expiryDate,
     this.plotId,
     this.cropId,
     required this.notes,
     this.photoPath,
     required this.createdAt,
   });
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'productId': productId,
+        'type': type,
+        'quantity': quantity,
+        'date': date.toIso8601String(),
+        'reason': reason,
+        'expiryDate': expiryDate?.toIso8601String(),
+        'plotId': plotId,
+        'cropId': cropId,
+        'notes': notes,
+        'photoPath': photoPath,
+        'createdAt': createdAt.toIso8601String()
+      };
+  factory StockMovement.fromMap(Map<String, dynamic> m) => StockMovement(
+      id: m['id'] as String,
+      productId: m['productId'] as String,
+      type: m['type'] as String? ?? 'entry',
+      quantity: (m['quantity'] as num?)?.toDouble() ?? 0,
+      date: DateTime.tryParse(m['date'] as String? ?? '') ?? DateTime.now(),
+      reason: m['reason'] as String? ?? 'adjustment',
+      expiryDate: m['expiryDate'] == null
+          ? null
+          : DateTime.tryParse(m['expiryDate'] as String),
+      plotId: m['plotId'] as String?,
+      cropId: m['cropId'] as String?,
+      notes: m['notes'] as String? ?? '',
+      photoPath: m['photoPath'] as String?,
+      createdAt:
+          DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime.now());
 
   factory StockMovement.empty() {
     return StockMovement(
