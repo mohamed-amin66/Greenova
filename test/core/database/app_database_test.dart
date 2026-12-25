@@ -22,7 +22,26 @@ void main() {
     expect(row.notes, 'Suivi');
     expect(row.diseases, isEmpty);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), 3);
+  });
+
+  test('upgrades the v2 health schema with parcel detail tables', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (sqlite) {
+      sqlite.execute('''CREATE TABLE plots (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, latitude REAL NOT NULL,
+        longitude REAL NOT NULL, area_in_hectares REAL NOT NULL,
+        crop_id TEXT, created_at INTEGER NOT NULL)''');
+      sqlite.execute(
+          "INSERT INTO plots VALUES ('plot-1','Parcelle',1,2,3,NULL,1)");
+      sqlite.execute('PRAGMA user_version = 2');
+    }));
+    addTearDown(db.close);
+
+    final plot = await db.select(db.plots).getSingle();
+    expect(plot.id, 'plot-1');
+    expect(plot.updatedAt, isA<DateTime>());
+    expect(await db.select(db.plotPoints).get(), isEmpty);
+    expect(await db.select(db.terrainMeasurements).get(), isEmpty);
   });
 
   test('refuses a newer schema without changing its version', () async {
@@ -30,9 +49,10 @@ void main() {
     addTearDown(() => directory.delete(recursive: true));
     final file = File(p.join(directory.path, 'greenova.sqlite'));
     final initial = AppDatabase(NativeDatabase(file));
-    final version = await initial.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
-    await initial.customStatement('PRAGMA user_version = 3');
+    final version =
+        await initial.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 3);
+    await initial.customStatement('PRAGMA user_version = 4');
     await initial.close();
 
     for (var attempt = 0; attempt < 2; attempt++) {
@@ -41,7 +61,9 @@ void main() {
         await expectLater(
           reopened.customSelect('SELECT 1').get(),
           throwsA(isA<StateError>().having(
-            (error) => error.message, 'migration', contains('3 → 2'),
+            (error) => error.message,
+            'migration',
+            contains('4 → 3'),
           )),
         );
       } finally {
@@ -63,9 +85,8 @@ void main() {
 
     test('opens and enables foreign keys', () async {
       await database.customSelect('PRAGMA foreign_keys').get();
-      final row = await database
-          .customSelect('PRAGMA foreign_keys')
-          .getSingle();
+      final row =
+          await database.customSelect('PRAGMA foreign_keys').getSingle();
       expect(row.read<int>('foreign_keys'), 1);
     });
 
@@ -111,7 +132,8 @@ void main() {
       await insertCropAndPlot(database);
       await database.into(database.plants).insert(plant('plant-1'));
 
-      expect((await database.select(database.plants).get()).single.id, 'plant-1');
+      expect(
+          (await database.select(database.plants).get()).single.id, 'plant-1');
     });
 
     test('rejects a missing crop', () async {
@@ -177,15 +199,21 @@ void main() {
 
     test('stores several photos for an observation', () async {
       await insertPlantWithObservation(database);
-      await database.into(database.photos).insert(photo('photo-1', 'observation-1'));
-      await database.into(database.photos).insert(photo('photo-2', 'observation-1'));
+      await database
+          .into(database.photos)
+          .insert(photo('photo-1', 'observation-1'));
+      await database
+          .into(database.photos)
+          .insert(photo('photo-2', 'observation-1'));
 
       expect((await database.select(database.photos).get()).length, 2);
     });
 
     test('stores prediction with photo', () async {
       await insertPlantWithObservation(database);
-      await database.into(database.photos).insert(photo('photo-1', 'observation-1'));
+      await database
+          .into(database.photos)
+          .insert(photo('photo-1', 'observation-1'));
       await database.into(database.predictions).insert(
             PredictionsCompanion.insert(
               id: 'prediction-1',
@@ -200,7 +228,8 @@ void main() {
             ),
           );
 
-      expect((await database.select(database.predictions).get()).single.photoId, 'photo-1');
+      expect((await database.select(database.predictions).get()).single.photoId,
+          'photo-1');
     });
 
     test('stores prediction without photo', () async {
@@ -218,7 +247,8 @@ void main() {
             ),
           );
 
-      expect((await database.select(database.predictions).get()).single.photoId, null);
+      expect((await database.select(database.predictions).get()).single.photoId,
+          null);
     });
 
     test('rejects confidence outside 0 and 1', () async {
@@ -243,7 +273,8 @@ void main() {
       }
     });
 
-    test('restricts deletion of crops and plots referenced by plants', () async {
+    test('restricts deletion of crops and plots referenced by plants',
+        () async {
       await insertCropAndPlot(database);
       await database.into(database.plants).insert(plant('plant-1'));
 
@@ -253,7 +284,9 @@ void main() {
 
     test('cascades plant observations and their photos/predictions', () async {
       await insertPlantWithObservation(database);
-      await database.into(database.photos).insert(photo('photo-1', 'observation-1'));
+      await database
+          .into(database.photos)
+          .insert(photo('photo-1', 'observation-1'));
       await database.into(database.predictions).insert(
             PredictionsCompanion.insert(
               id: 'prediction-1',
@@ -277,9 +310,12 @@ void main() {
       expect(await database.select(database.predictions).get(), isEmpty);
     });
 
-    test('sets prediction photo reference to null when photo is deleted', () async {
+    test('sets prediction photo reference to null when photo is deleted',
+        () async {
       await insertPlantWithObservation(database);
-      await database.into(database.photos).insert(photo('photo-1', 'observation-1'));
+      await database
+          .into(database.photos)
+          .insert(photo('photo-1', 'observation-1'));
       await database.into(database.predictions).insert(
             PredictionsCompanion.insert(
               id: 'prediction-1',
@@ -298,12 +334,14 @@ void main() {
             ..where((table) => table.id.equals('photo-1')))
           .go();
 
-      expect((await database.select(database.predictions).get()).single.photoId, null);
+      expect((await database.select(database.predictions).get()).single.photoId,
+          null);
     });
   });
 
   test('persists data after file database closes and reopens', () async {
-    final directory = await Directory.systemTemp.createTemp('greenova_drift_test');
+    final directory =
+        await Directory.systemTemp.createTemp('greenova_drift_test');
     final file = File(p.join(directory.path, 'greenova.sqlite'));
     final first = AppDatabase(NativeDatabase(file));
     await first.into(first.crops).insert(crop('crop-file'));

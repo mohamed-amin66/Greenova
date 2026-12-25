@@ -132,7 +132,8 @@ class PlantCatalogRepository {
             latitude: Value(latitude),
             longitude: Value(longitude),
             areaInHectares: Value(areaInHectares),
-            cropId: Value(cropId));
+            cropId: Value(cropId),
+            updatedAt: Value(DateTime.now()));
         if (id == null) {
           await _database.into(table).insert(values.copyWith(
               id: Value(key), createdAt: Value(DateTime.now())));
