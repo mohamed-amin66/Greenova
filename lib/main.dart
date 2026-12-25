@@ -1,4 +1,3 @@
-
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:flutter/material.dart';
@@ -22,17 +21,22 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
+import 'modules/stock_agricole/providers/stock_provider.dart';
+import 'modules/stock_agricole/repositories/stock_repository.dart';
+import 'modules/stock_agricole/screens/stock_home_screen.dart';
 
 // Module 2: Parcelles et caractéristiques du terrain
 import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
+feature/stock-management
 
 // Module 4: Récoltes et rentabilité
 import 'modules/recoltes_et_rentabilite/providers/harvest_provider.dart';
 import 'modules/recoltes_et_rentabilite/repositories/harvest_repository.dart';
 import 'modules/recoltes_et_rentabilite/screens/harvest_home_screen.dart';
 
+main
 import 'shared/widgets/field_art.dart';
 
 void main() async {
@@ -51,6 +55,8 @@ void main() async {
     repository: IrrigationRepository(LocalJsonStore.platform()),
     reminders: LocalNotificationReminders(),
   );
+  final stockProvider =
+      StockProvider(StockRepository(LocalJsonStore.platform()));
 
   // Module 2 : gestion des parcelles
   final plotRepository = PlotRepository();
@@ -66,6 +72,7 @@ void main() async {
         ChangeNotifierProvider.value(value: farmerProvider),
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: irrigationProvider),
+        ChangeNotifierProvider.value(value: stockProvider),
         Provider<LocationService>.value(value: GeolocatorLocationService()),
 
         // Module 2 providers
@@ -84,7 +91,10 @@ void main() async {
     farmerProvider.load(),
     authProvider.load(),
     irrigationProvider.load(),
+feature/stock-management
+    stockProvider.load(),
     harvestProvider.load(),
+main
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
 }
@@ -164,12 +174,12 @@ class SplashScreen extends StatelessWidget {
 // ---------------------------------------------------------
 class FarmModule {
   const FarmModule(
-      this.number,
-      this.title,
-      this.subtitle,
-      this.icon,
-      this.color,
-      );
+    this.number,
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.color,
+  );
 
   final int number;
   final String title;
@@ -417,6 +427,11 @@ class _MainLayoutState extends State<MainLayout> {
 
 /// Ouvre un outil.
 void openModule(BuildContext context, FarmModule module) {
+  if (module.number == 5) {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const StockHomeScreen()));
+    return;
+  }
   // Module 2 : Parcelles et caractéristiques du terrain
   if (module.number == 2) {
     Navigator.of(context).push(
@@ -533,7 +548,7 @@ class DashboardTab extends StatelessWidget {
     final weekTotal = water.fold<double>(0, (s, e) => s + e.value);
     final maxDay = water.fold<double>(
       0,
-          (m, e) => e.value > m ? e.value : m,
+      (m, e) => e.value > m ? e.value : m,
     );
     const dayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
@@ -969,13 +984,13 @@ class BarStat extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: highlighted
                         ? const [
-                      GreenovaColors.wheat,
-                      GreenovaColors.terracotta,
-                    ]
+                            GreenovaColors.wheat,
+                            GreenovaColors.terracotta,
+                          ]
                         : [
-                      GreenovaColors.water,
-                      GreenovaColors.water.withValues(alpha: 0.45),
-                    ],
+                            GreenovaColors.water,
+                            GreenovaColors.water.withValues(alpha: 0.45),
+                          ],
                   ),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(10),
