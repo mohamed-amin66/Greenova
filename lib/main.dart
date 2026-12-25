@@ -8,9 +8,6 @@ import 'core/database/app_database.dart' show AppDatabase;
 import 'core/storage/local_json_store.dart';
 import 'core/theme/app_theme.dart';
 
-import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
-import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
-import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
 import 'modules/sante_et_croissance_des_plantes/providers/plant_provider.dart';
 import 'modules/sante_et_croissance_des_plantes/repositories/health_overview.dart';
 import 'modules/sante_et_croissance_des_plantes/repositories/plant_repository.dart';
@@ -31,6 +28,9 @@ import 'modules/profil_et_identification_de_lagriculteur/services/biometric_serv
 import 'modules/profil_et_identification_de_lagriculteur/services/secure_storage_service.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/auth_gate.dart';
 import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_detector.dart';
+import 'modules/stock_agricole/providers/stock_provider.dart';
+import 'modules/stock_agricole/repositories/stock_repository.dart';
+import 'modules/stock_agricole/screens/stock_home_screen.dart';
 
 // Module 2: Parcelles et caractéristiques du terrain
 import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
@@ -60,6 +60,8 @@ void main() async {
     repository: IrrigationRepository(LocalJsonStore.platform()),
     reminders: LocalNotificationReminders(),
   );
+  final stockProvider =
+      StockProvider(StockRepository(LocalJsonStore.platform()));
 
   final appDatabase = AppDatabase.local();
 
@@ -86,6 +88,7 @@ void main() async {
         ChangeNotifierProvider.value(value: farmerProvider),
         ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider.value(value: irrigationProvider),
+        ChangeNotifierProvider.value(value: stockProvider),
         Provider<LocationService>.value(value: GeolocatorLocationService()),
 
         // Module 2 providers
@@ -104,6 +107,7 @@ void main() async {
     farmerProvider.load(),
     authProvider.load(),
     irrigationProvider.load(),
+    stockProvider.load(),
     harvestProvider.load(),
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
@@ -464,6 +468,7 @@ class _MainLayoutState extends State<MainLayout> {
 /// Ouvre les modules intégrés et garde l’écran d’information pour les modules
 /// qui ne sont pas encore implémentés.
 void openModule(BuildContext context, FarmModule module) {
+  // Module 1 : Santé et croissance des plantes
   if (module.number == 1) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const PlantModuleEntry()),
@@ -471,6 +476,14 @@ void openModule(BuildContext context, FarmModule module) {
     return;
   }
 
+  // Module 5 : Stock agricole
+  if (module.number == 5) {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const StockHomeScreen()));
+    return;
+  }
+
+  // Module 2 : Parcelles et caractéristiques du terrain
   if (module.number == 2) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const PlotListScreen()),

@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../irrigation_et_planning_agricole/services/location_service.dart';
 import '../models/plot_models.dart';
 import '../providers/plot_provider.dart';
+import '../repositories/plot_repository.dart' show CropOption;
 import '../services/plot_calculation_service.dart';
 import '../services/terrain_sensor_service.dart';
 
@@ -241,7 +242,8 @@ class _PlotFormScreenState extends State<PlotFormScreen> {
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _nameController;
-  late final TextEditingController _cropIdController;
+  List<CropOption>? _crops;
+  String? _cropId;
   late final TextEditingController _areaController;
   late final TextEditingController _latitudeController;
   late final TextEditingController _longitudeController;
@@ -262,7 +264,8 @@ class _PlotFormScreenState extends State<PlotFormScreen> {
     final plot = widget.plot;
 
     _nameController = TextEditingController(text: plot?.name ?? '');
-    _cropIdController = TextEditingController(text: plot?.cropId ?? '');
+    _cropId = (plot?.cropId ?? '').isEmpty ? null : plot!.cropId;
+    _loadCrops();
     _areaController = TextEditingController(
       text: plot == null ? '' : plot.areaInHectares.toString(),
     );
@@ -282,11 +285,52 @@ class _PlotFormScreenState extends State<PlotFormScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _cropIdController.dispose();
     _areaController.dispose();
     _latitudeController.dispose();
     _longitudeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCrops() async {
+    List<CropOption> crops;
+    try {
+      crops = await context.read<PlotProvider>().loadCrops();
+    } catch (_) {
+      crops = const [];
+    }
+    if (mounted) setState(() => _crops = crops);
+  }
+
+  Widget _buildCropField() {
+    final crops = _crops ?? const <CropOption>[];
+    final known = crops.any((crop) => crop.id == _cropId);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: DropdownButtonFormField<String?>(
+        // Recrée le champ quand la liste des cultures est chargée.
+        key: ValueKey(_crops == null),
+        initialValue: known ? _cropId : null,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: 'Culture',
+          border: const OutlineInputBorder(),
+          helperText: _crops != null && crops.isEmpty
+              ? 'Ajoutez vos cultures dans le module Santé.'
+              : null,
+        ),
+        items: [
+          const DropdownMenuItem<String?>(child: Text('Aucune culture')),
+          for (final crop in crops)
+            DropdownMenuItem<String?>(
+              value: crop.id,
+              child: Text(crop.name, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged:
+            _crops == null ? null : (value) => setState(() => _cropId = value),
+      ),
+    );
   }
 
   Future<void> _getCurrentLocation() async {
@@ -669,7 +713,7 @@ class _PlotFormScreenState extends State<PlotFormScreen> {
     final plot = Plot(
       id: existingPlot?.id ?? '',
       name: _nameController.text.trim(),
-      cropId: _cropIdController.text.trim(),
+      cropId: _cropId ?? '',
       areaInHectares: double.parse(_areaController.text),
       latitude: double.parse(_latitudeController.text),
       longitude: double.parse(_longitudeController.text),
@@ -761,10 +805,7 @@ class _PlotFormScreenState extends State<PlotFormScreen> {
                 label: 'Parcel name',
                 controller: _nameController,
               ),
-              _buildField(
-                label: 'Crop ID',
-                controller: _cropIdController,
-              ),
+              _buildCropField(),
               _buildField(
                 label: 'Area (hectares)',
                 controller: _areaController,
