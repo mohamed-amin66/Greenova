@@ -1,4 +1,3 @@
-import 'package:drift/native.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,16 +14,16 @@ import 'package:greenova/modules/stock_agricole/screens/stock_home_screen.dart';
 void main() {
   testWidgets('movement form links selected parcel and its crop ID',
       (tester) async {
-    final database = AppDatabase(NativeDatabase.memory());
+    final database = AppDatabase.memory();
     final now = DateTime.now();
     await database.into(database.crops).insert(CropsCompanion.insert(
           id: 'crop-tomato',
           name: 'Tomate',
           scientificName: 'Solanum lycopersicum',
-          description: 'Test',
-          season: 'Été',
+          description: 'Test crop',
+          season: 'summer',
           plantingDaysToMaturity: 80,
-          category: 'Légume',
+          category: 'vegetable',
           createdAt: now,
         ));
     await database.into(database.plots).insert(PlotsCompanion.insert(
