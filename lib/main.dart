@@ -29,6 +29,14 @@ import 'modules/stock_agricole/screens/stock_home_screen.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
+feature/stock-management
+
+// Module 4: Récoltes et rentabilité
+import 'modules/recoltes_et_rentabilite/providers/harvest_provider.dart';
+import 'modules/recoltes_et_rentabilite/repositories/harvest_repository.dart';
+import 'modules/recoltes_et_rentabilite/screens/harvest_home_screen.dart';
+
+main
 import 'shared/widgets/field_art.dart';
 
 void main() async {
@@ -54,6 +62,10 @@ void main() async {
   final plotRepository = PlotRepository();
   final plotProvider = PlotProvider(plotRepository);
 
+  // Module 4 : Récoltes et rentabilité
+  final harvestRepository = LocalHarvestRepository(LocalJsonStore.platform());
+  final harvestProvider = HarvestProvider(harvestRepository);
+
   runApp(
     MultiProvider(
       providers: [
@@ -66,6 +78,9 @@ void main() async {
         // Module 2 providers
         Provider<PlotRepository>.value(value: plotRepository),
         ChangeNotifierProvider.value(value: plotProvider),
+
+        // Module 4 providers
+        ChangeNotifierProvider.value(value: harvestProvider),
       ],
       child: const GreenovaApp(),
     ),
@@ -76,7 +91,10 @@ void main() async {
     farmerProvider.load(),
     authProvider.load(),
     irrigationProvider.load(),
+feature/stock-management
     stockProvider.load(),
+    harvestProvider.load(),
+main
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
 }
@@ -419,6 +437,16 @@ void openModule(BuildContext context, FarmModule module) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const PlotListScreen(),
+      ),
+    );
+    return;
+  }
+
+  // Module 4 : Récoltes et rentabilité
+  if (module.number == 4) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const HarvestHomeScreen(),
       ),
     );
     return;
