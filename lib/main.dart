@@ -8,9 +8,6 @@ import 'core/database/app_database.dart' show AppDatabase;
 import 'core/storage/local_json_store.dart';
 import 'core/theme/app_theme.dart';
 
-import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
-import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
-import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
 import 'modules/sante_et_croissance_des_plantes/providers/plant_provider.dart';
 import 'modules/sante_et_croissance_des_plantes/repositories/health_overview.dart';
 import 'modules/sante_et_croissance_des_plantes/repositories/plant_repository.dart';
@@ -34,6 +31,11 @@ import 'modules/profil_et_identification_de_lagriculteur/widgets/inactivity_dete
 import 'modules/stock_agricole/providers/stock_provider.dart';
 import 'modules/stock_agricole/repositories/stock_repository.dart';
 import 'modules/stock_agricole/screens/stock_home_screen.dart';
+
+// Module 2: Parcelles et caractéristiques du terrain
+import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
+import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
+import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
 
 // Module 4: Récoltes et rentabilité
 import 'modules/recoltes_et_rentabilite/providers/harvest_provider.dart';
@@ -466,6 +468,7 @@ class _MainLayoutState extends State<MainLayout> {
 /// Ouvre les modules intégrés et garde l’écran d’information pour les modules
 /// qui ne sont pas encore implémentés.
 void openModule(BuildContext context, FarmModule module) {
+  // Module 1 : Santé et croissance des plantes
   if (module.number == 1) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const PlantModuleEntry()),

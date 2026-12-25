@@ -20,6 +20,8 @@ class PlotProvider with ChangeNotifier {
   String? get error => _error;
 
   // Actions
+  Future<List<CropOption>> loadCrops() => _repository.getCrops();
+
   Future<void> loadAllPlots() async {
     _setLoading(true);
 
@@ -111,6 +113,9 @@ class PlotProvider with ChangeNotifier {
       _clearError();
       notifyListeners();
       return true;
+    } on PlotInUseException catch (e) {
+      _setError('$e');
+      return false;
     } catch (e) {
       _setError('Error deleting plot: $e');
       return false;

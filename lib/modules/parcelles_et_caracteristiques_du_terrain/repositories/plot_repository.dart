@@ -6,6 +6,18 @@ import '../../../core/database/app_database.dart';
 import '../../../core/repositories/base_repository.dart';
 import '../models/plot_models.dart';
 
+/// Culture proposée dans le formulaire d'une parcelle.
+typedef CropOption = ({String id, String name});
+
+/// La parcelle porte encore des plantes suivies dans le module Santé.
+class PlotInUseException implements Exception {
+  const PlotInUseException();
+
+  @override
+  String toString() => 'Suppression impossible. Déplacez ou supprimez '
+      'd’abord les plantes de cette parcelle.';
+}
+
 class PlotRepository extends BaseRepository<Plot> {
   final AppDatabase _database;
 
@@ -35,6 +47,16 @@ class PlotRepository extends BaseRepository<Plot> {
     }
 
     return plots;
+  }
+
+  /// Cultures partagées avec le module Santé, par ordre alphabétique.
+  Future<List<CropOption>> getCrops() async {
+    final query = _database.select(_database.crops)
+      ..orderBy([(table) => OrderingTerm.asc(table.name)]);
+
+    final rows = await query.get();
+
+    return [for (final row in rows) (id: row.id, name: row.name)];
   }
 
   Future<List<Plot>> getByCropId(String cropId) async {
@@ -172,6 +194,13 @@ class PlotRepository extends BaseRepository<Plot> {
   @override
   Future<void> delete(String id) async {
     await _database.transaction(() async {
+      final plant = await (_database.select(_database.plants)
+            ..where((table) => table.plotId.equals(id))
+            ..limit(1))
+          .getSingleOrNull();
+
+      if (plant != null) throw const PlotInUseException();
+
       await (_database.delete(_database.plotPoints)
             ..where((table) => table.plotId.equals(id)))
           .go();

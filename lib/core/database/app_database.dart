@@ -87,6 +87,22 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(observations);
             await migrator.createTable(photos);
             await migrator.createTable(predictions);
+
+            // Module 2 let farmers type the crop freely: give each of those
+            // values a crop record so the parcels keep their crop.
+            await customStatement('''
+              INSERT INTO crops (id, name, scientific_name, description, season,
+                planting_days_to_maturity, category, created_at)
+              SELECT crop_id, crop_id, 'À compléter',
+                'Fiche créée depuis les parcelles, à compléter', 'À compléter',
+                90, 'À compléter', MIN(created_at)
+              FROM plots WHERE TRIM(COALESCE(crop_id, '')) <> ''
+              GROUP BY crop_id''');
+            await customStatement(
+                "UPDATE plots SET crop_id = NULL WHERE TRIM(crop_id) = ''");
+            // Rebuild the table to get the crop reference and the nullable
+            // updatedAt of the shared schema.
+            await migrator.alterTable(TableMigration(plots));
             return;
           }
 
