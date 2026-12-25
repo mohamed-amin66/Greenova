@@ -29,14 +29,12 @@ import 'modules/stock_agricole/screens/stock_home_screen.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/providers/plot_provider.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/repositories/plot_repository.dart';
 import 'modules/parcelles_et_caracteristiques_du_terrain/screens/plot_screens.dart';
-feature/stock-management
 
 // Module 4: Récoltes et rentabilité
 import 'modules/recoltes_et_rentabilite/providers/harvest_provider.dart';
 import 'modules/recoltes_et_rentabilite/repositories/harvest_repository.dart';
 import 'modules/recoltes_et_rentabilite/screens/harvest_home_screen.dart';
 
-main
 import 'shared/widgets/field_art.dart';
 
 void main() async {
@@ -91,10 +89,8 @@ void main() async {
     farmerProvider.load(),
     authProvider.load(),
     irrigationProvider.load(),
-feature/stock-management
     stockProvider.load(),
     harvestProvider.load(),
-main
     Future<void>.delayed(const Duration(milliseconds: 1200)),
   ]);
 }
